@@ -13,6 +13,7 @@ local M = {}
 ---@field status_label string|nil status word shown in the details float
 ---@field todo { done: integer, total: integer }|nil todo progress
 ---@field changes integer|nil changed files in the session folder (nil = unknown)
+---@field unread boolean|nil finished/blocked while the chat was not on screen
 
 local state = {
   bufnr = nil, ---@type integer|nil
@@ -51,6 +52,21 @@ local status_led_groups = {
 
 local status_labels = require('conductor.statusline').status_labels
 
+---Status-light group for a managed instance: a dialog waiting for an answer
+---and an unread finished turn get their own colours.
+---@param instance ConductorInstance
+---@return string
+local function instance_led_group(instance)
+  local notify = require 'conductor.notify'
+  if notify.is_blocked(instance) then
+    return 'ConductorLedBlocked'
+  end
+  if instance.unread and instance.status == 'needs_input' then
+    return 'ConductorLedDone'
+  end
+  return status_led_groups[instance.status] or 'ConductorLedExited'
+end
+
 local namespace = vim.api.nvim_create_namespace 'conductor_sidebar'
 
 ---Status-light colors plus the dimmed text groups. `default = true` so
@@ -66,6 +82,9 @@ local function ensure_highlights()
   define('ConductorLedStarting', { fg = '#e5c07b' })
   define('ConductorLedError', { fg = '#e86671' })
   define('ConductorLedExited', { fg = '#5c6370' })
+  define('ConductorLedBlocked', { fg = '#e8a04e' })
+  define('ConductorLedDone', { fg = '#3fd6b0' })
+  define('ConductorSidebarUnread', { bold = true })
   define('ConductorSidebarSection', { link = 'Title' })
 
   -- Session shown in the chat: a teal wash blended into Normal's background
@@ -310,13 +329,17 @@ function M.render()
   ---so the name gets the whole width.
   ---@param row ConductorSidebarRow
   ---@param name string
-  ---@param status string
-  local function add_header(row, name, status)
+  ---@param led_group string
+  local function add_header(row, name, led_group)
     local prefix = ' ' .. led_icon .. ' '
     local name_width = width - vim.fn.strdisplaywidth(prefix) - 1
     lines[#lines + 1] = prefix .. truncate(name, name_width)
     row.first = #lines
-    spans[#spans + 1] = { line = #lines - 1, start_col = 1, end_col = 1 + #led_icon, group = status_led_groups[status] or 'ConductorLedExited' }
+    spans[#spans + 1] = { line = #lines - 1, start_col = 1, end_col = 1 + #led_icon, group = led_group }
+    if row.unread then
+      -- Bold name, above the active-row name colour so both combine.
+      spans[#spans + 1] = { line = #lines - 1, start_col = #prefix, end_col = #lines[#lines], group = 'ConductorSidebarUnread', priority = 4300 }
+    end
   end
 
   ---Changed files in the session folder, counted in the background (see
@@ -350,8 +373,9 @@ function M.render()
           status_label = require('conductor.statusline').status_label(instance),
           todo = todo_by_session[supervisor.session_key(instance.session_path) or ''],
           changes = change_count(instance.cwd),
+          unread = instance.unread == true,
         }
-        add_header(row, instance.name, instance.status)
+        add_header(row, instance.name, instance_led_group(instance))
         state.rows[#state.rows + 1] = row
       end
     end
@@ -363,15 +387,18 @@ function M.render()
       section_lines[#section_lines + 1] = #lines - 1
       for _, external in ipairs(externals) do
         ---@type ConductorSidebarRow
+        local external_unread = require('conductor.notify').external_unread(external.pid)
         local row = {
           key = 'e:' .. external.pid,
           external = external,
           first = 0,
-          status_label = status_labels[external.status] or external.status,
+          status_label = external_unread and 'waiting · unread' or (status_labels[external.status] or external.status),
           todo = external.todo,
           changes = change_count(external.cwd),
+          unread = external_unread,
         }
-        add_header(row, external.name, external.status)
+        local led_group = external_unread and 'ConductorLedDone' or (status_led_groups[external.status] or 'ConductorLedExited')
+        add_header(row, external.name, led_group)
         state.rows[#state.rows + 1] = row
       end
     end
@@ -393,7 +420,7 @@ function M.render()
   end
   for _, span in ipairs(spans) do
     -- Above the active-row highlight so the status light keeps its colour.
-    vim.api.nvim_buf_set_extmark(state.bufnr, namespace, span.line, span.start_col, { end_col = span.end_col, hl_group = span.group, priority = 4200 })
+    vim.api.nvim_buf_set_extmark(state.bufnr, namespace, span.line, span.start_col, { end_col = span.end_col, hl_group = span.group, priority = span.priority or 4200 })
   end
   for _, row in ipairs(state.rows) do
     if row.key == active_key then
@@ -462,6 +489,29 @@ local function jump(direction)
     else
       vim.cmd('normal! ' .. (direction > 0 and 'j' or 'k'))
     end
+  end
+end
+
+---Move the cursor to the next unread session row, wrapping around.
+local function jump_unread()
+  if not window_valid() then
+    return
+  end
+  local line = vim.api.nvim_win_get_cursor(state.winid)[1]
+  local first_unread, next_unread
+  for _, row in ipairs(state.rows) do
+    if row.unread then
+      first_unread = first_unread or row.first
+      if not next_unread and row.first > line then
+        next_unread = row.first
+      end
+    end
+  end
+  local target = next_unread or first_unread
+  if target then
+    vim.api.nvim_win_set_cursor(state.winid, { target, 0 })
+  else
+    vim.notify('conductor: no unread sessions', vim.log.levels.INFO)
   end
 end
 
@@ -697,6 +747,8 @@ local function setup_keymaps()
   config.map('sidebar', 'prev_session', 'n', function()
     jump(-1)
   end, vim.tbl_extend('force', options, { desc = 'Conductor: previous session' }))
+
+  config.map('sidebar', 'next_unread', 'n', jump_unread, vim.tbl_extend('force', options, { desc = 'Conductor: next unread session' }))
 
   config.map('sidebar', 'close', 'n', M.close, vim.tbl_extend('force', options, { desc = 'Conductor: close sidebar' }))
 

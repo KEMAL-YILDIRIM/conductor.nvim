@@ -1,5 +1,5 @@
 # Codebase Map
-_Last updated: 2026-11-18_
+_Last updated: 2026-11-26_
 
 ## Architecture Overview
 
@@ -126,6 +126,19 @@ the browser and jumps/scrolls to the line.
   from `setup`) recreates sessions as `idle` instances with no process; the
   first prompt restarts the agent. `claimed_by()` refuses opening a session
   another running Neovim holds (spawn, restart, terminal resume).
+- `notify.lua` — attention alerts and the unread marker. The supervisor's
+  `transition(instance, status, kind)` calls `on_transition` for `done`
+  (turn finished, no dialog), `blocked` (dialog / terminal prompt), `error`
+  and `exited` (unexpected only; `remove()` clears the handle first). Sets
+  `instance.unread` (not for `exited`) and raises `vim.notify` plus the
+  optional `notifications.system` hook, unless the chat is on screen in the
+  current tab with Neovim focused (`FocusGained`/`FocusLost`). `chatlog.open`,
+  focus regain and `TabEnter` call `mark_read`; `agent_start`, a dialog answer
+  and `terminal_prompt_end` clear it. `observe_externals` (called from
+  `external.refresh_async`) alerts once per terminal session going
+  `streaming` → `needs_input`, skipping conductor's own RPC children.
+  `is_blocked` separates "needs answer" from a finished turn (sidebar light,
+  statusline label).
 - `ui_dialog.lua` — presents blocking agent `ui_request` dialogs via
   `vim.ui.select`/`vim.ui.input` and sends the response back.
 - `help.lua` — floating keybinding cheatsheet (`g?`), rendered from buffer-local
@@ -180,6 +193,11 @@ the browser and jumps/scrolls to the line.
   (which resets mtime) no longer scrambles the displayed time or list order.
 
 ## Recent Changes
+- 2026-11-26 **Notifications and unread sessions** (`notify.lua`): alerts on
+  done / needs answer / error (exited off by default), unread marker with
+  bold name and new `ConductorLedDone` / `ConductorLedBlocked` lights,
+  `u` jumps to the next unread row, `notifications` config block.
+  Headless spec `tests/notify_spec.lua`.
 - 2026-11-18 **Sidebar redesign**: width defaults to 20% of the editor
   (fixes the sidebar growing to half the window after the chat was closed
   and reopened — the reopen split a full-width sidebar). Rows show only the

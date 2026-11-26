@@ -79,6 +79,12 @@ function M.status_label(instance)
   if instance.status == 'exited' and instance.exit_code then
     return ('exited (%d)'):format(instance.exit_code)
   end
+  if require('conductor.notify').is_blocked(instance) then
+    return 'needs answer'
+  end
+  if instance.unread and instance.status == 'needs_input' then
+    return 'done · unread'
+  end
   return M.status_labels[instance.status] or instance.status
 end
 

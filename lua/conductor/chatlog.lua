@@ -411,6 +411,7 @@ function M.open(instance, opts)
     display_in_shell(instance)
     vim.api.nvim_set_current_win(shell.log_win)
     M.refresh(instance)
+    require('conductor.notify').mark_read(instance)
     require('conductor.sidebar').reveal()
     return
   end
@@ -460,6 +461,7 @@ function M.open(instance, opts)
   shell.instance = instance
   vim.api.nvim_set_current_win(shell.log_win)
   M.refresh(instance)
+  require('conductor.notify').mark_read(instance)
   -- Highlight this session on the sidebar and move its cursor there.
   require('conductor.sidebar').reveal()
 end

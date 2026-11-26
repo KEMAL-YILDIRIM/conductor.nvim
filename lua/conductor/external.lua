@@ -185,6 +185,11 @@ function M.refresh_async(opts)
         end)
       end
       cache.sessions = sessions
+      -- Alert on terminal sessions that finished a turn since the last poll.
+      local ok, observe_error = pcall(require('conductor.notify').observe_externals, sessions)
+      if not ok then
+        vim.notify_once('conductor: notification check failed: ' .. tostring(observe_error), vim.log.levels.WARN)
+      end
     end
     -- Probe failed: keep the previous list and delete nothing.
     cache.at = vim.uv.now()

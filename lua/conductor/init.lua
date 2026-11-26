@@ -9,6 +9,7 @@ local interface = require 'conductor.adapters.interface'
 function M.setup(opts)
   config.setup(opts)
   interface.register(require 'conductor.adapters.pi')
+  require('conductor.notify').setup()
 
   vim.api.nvim_create_user_command('Conductor', function(command)
     local subcommand = command.fargs[1] or 'browse'

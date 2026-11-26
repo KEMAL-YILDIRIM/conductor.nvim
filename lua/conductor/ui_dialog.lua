@@ -10,6 +10,8 @@ local function respond(instance, payload)
   end
   payload.id = instance.pending_ui.id
   instance.pending_ui = nil
+  -- Answered: the "needs your answer" marker is dealt with.
+  instance.unread = nil
   instance.handle.respond_ui(payload)
   -- Status returns to streaming; the agent continues after the response.
   instance.status = 'streaming'

@@ -33,6 +33,22 @@ local defaults = {
     ---Session-list panel width in columns.
     width = 60,
   },
+  notifications = {
+    ---Alert (via `vim.notify`) when a session needs attention and mark it
+    ---unread in the sidebar until its chat is shown.
+    enabled = true,
+    ---Which transitions alert: a finished turn, a dialog waiting for an
+    ---answer, an error, an agent process that stopped on its own. `done` also
+    ---covers terminal (external) sessions going from running to waiting.
+    on = { done = true, blocked = true, error = true, exited = false },
+    ---No alert (and no unread marker) for the session whose chat is on screen
+    ---in the current tab while Neovim has focus.
+    suppress_when_visible = true,
+    ---Optional hook for operating-system notifications, called after each
+    ---alert. Example (Linux): function(o) vim.system { 'notify-send', o.title, o.message } end
+    ---@type nil|fun(opts: { title: string, message: string, kind: string, instance: ConductorInstance|nil, external: ConductorExternalSession|nil })
+    system = nil,
+  },
   chat = {
     ---Open `/` command completion automatically in the input bar. Uses
     ---blink.cmp when installed (source registered at runtime for the
@@ -113,6 +129,7 @@ local defaults = {
       details = 'K', ---Session details float: status, process, todo, changes, file path, folder, full first prompt (press again to focus it).
       next_session = 'j', ---Jump to the next session row.
       prev_session = 'k', ---Jump to the previous session row.
+      next_unread = 'u', ---Jump to the next unread session (finished or waiting while you were elsewhere).
       close = 'q', ---Close the sidebar.
     },
     ---Chat log window.

@@ -58,6 +58,23 @@ local function set_status(instance, status)
   end
 end
 
+---Set `status` and report an attention transition (alert + unread marker,
+---see `conductor.notify`). The unread flag is updated before the broadcast
+---so the sidebar paints both at once; when the status itself did not change
+---the broadcast still happens if the flag or the blocked state did.
+---@param instance ConductorInstance
+---@param status string
+---@param kind 'done'|'blocked'|'error'|'exited'
+local function transition(instance, status, kind)
+  local changed = require('conductor.notify').on_transition(instance, kind)
+  if instance.status ~= status then
+    instance.status = status
+    broadcast()
+  elseif changed or kind == 'blocked' then
+    broadcast()
+  end
+end
+
 ---@param instance ConductorInstance
 ---@param event table normalized adapter event
 local function on_event(instance, event)
@@ -65,6 +82,8 @@ local function on_event(instance, event)
 
   if event.type == 'agent_start' then
     instance.pending_ui = nil
+    -- A new turn supersedes the previous result.
+    require('conductor.notify').clear(instance)
     set_status(instance, 'streaming')
   elseif event.type == 'user_message' then
     -- Echoed by the bridge: a prompt typed in the terminal, or one we sent.
@@ -80,7 +99,12 @@ local function on_event(instance, event)
       instance.partial = ''
     end
     if not instance.pending_ui then
-      set_status(instance, 'needs_input')
+      if instance.status == 'error' then
+        -- The error was already announced; just mark the turn finished.
+        set_status(instance, 'needs_input')
+      else
+        transition(instance, 'needs_input', 'done')
+      end
     end
     chatlog.refresh(instance)
     M.refresh_info(instance)
@@ -118,14 +142,14 @@ local function on_event(instance, event)
     chatlog.refresh(instance)
   elseif event.type == 'ui_request' then
     instance.pending_ui = event.request
-    set_status(instance, 'needs_input')
+    transition(instance, 'needs_input', 'blocked')
     require('conductor.ui_dialog').show(instance)
   elseif event.type == 'notify' then
     local level = event.level == 'error' and vim.log.levels.ERROR or event.level == 'warning' and vim.log.levels.WARN or vim.log.levels.INFO
     vim.notify(('[%s] %s'):format(instance.name, event.message), level)
   elseif event.type == 'error' then
     instance.log[#instance.log + 1] = { role = 'system', text = '[error] ' .. event.message, local_note = true }
-    set_status(instance, 'error')
+    transition(instance, 'error', 'error')
     chatlog.refresh(instance)
   elseif event.type == 'terminal_prompt_start' then
     -- Bridge only: a dialog is open in the terminal pi. It can only be
@@ -144,13 +168,15 @@ local function on_event(instance, event)
     if instance.status_before_prompt == nil then
       instance.status_before_prompt = instance.status
     end
-    set_status(instance, 'needs_input')
+    transition(instance, 'needs_input', 'blocked')
     chatlog.refresh(instance)
   elseif event.type == 'terminal_prompt_end' then
     if instance.prompt_note then
       M.remove_entry(instance, instance.prompt_note)
       instance.prompt_note = nil
     end
+    -- Answered in the terminal: the "needs your answer" marker is dealt with.
+    require('conductor.notify').clear(instance)
     local before = instance.status_before_prompt
     instance.status_before_prompt = nil
     if before and instance.status == 'needs_input' then
@@ -184,7 +210,8 @@ local function start_process(instance, adapter, opts)
     instance.exit_code = code
     instance.handle = nil
     instance.pending_ui = nil
-    set_status(instance, 'exited')
+    -- `remove()` clears the handle first, so only unexpected exits get here.
+    transition(instance, 'exited', 'exited')
   end
   if opts.bridge then
     if not adapter.connect then

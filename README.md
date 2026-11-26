@@ -110,10 +110,13 @@ In the sidebar (`:Conductor panel`):
 | `n` | Spawn a new instance |
 | `s` | Stop (abort) the running agent |
 | `x` | Kill instance and remove it |
+| `u` | Jump to the next unread session |
 | `g?` | Toggle the keybinding cheatsheet |
 | `q` | Close sidebar |
 
 Status icons: running · needs input (agent finished or asked a question) · idle · error · exited. When an agent extension asks a question (select/confirm/input), conductor surfaces it via `vim.ui.select`/`vim.ui.input` and marks the instance *needs input*.
+
+**Notifications and unread sessions.** When a session finishes a turn, waits for a dialog answer, or stops with an error while its chat is not on screen (or Neovim is unfocused), conductor raises a `vim.notify` alert (works with nvim-notify, snacks, noice) and marks the session *unread*: its name turns bold, a finished turn gets a teal light (`ConductorLedDone`) and a pending dialog an orange one with the label *needs answer* (`ConductorLedBlocked`). Showing its chat marks it read; `u` jumps to the next unread session. Terminal sessions alert when they go from running to waiting (seen by the 2-second presence poll). Configure under `notifications`; `notifications.system` is a hook for operating-system notifications.
 
 ### External sessions (pi running in a terminal)
 
@@ -216,6 +219,14 @@ require('conductor').setup {
   browser = {
     width = 44, -- session-list panel width
   },
+  notifications = {
+    enabled = true,
+    on = { done = true, blocked = true, error = true, exited = false },
+    suppress_when_visible = true, -- no alert for the chat on screen while Neovim has focus
+    -- Optional operating-system notification hook, called after each alert:
+    -- system = function(o) vim.system { 'notify-send', o.title, o.message } end,
+    system = nil,
+  },
   chat = {
     slash_completion = true, -- open `/` command completion automatically in the input bar
   },
@@ -264,6 +275,7 @@ require('conductor').setup {
     sidebar = {
       open_chat = '<CR>', prompt = 'p', new = 'n', stop = 's', kill = 'x', close = 'q',
       review = 'd', edit_changes = 'e', details = 'K', -- K: status, todo, changes, paths, full first prompt
+      next_unread = 'u', -- jump to the next unread session
     },
     chat = {
       focus_input = 'i', toggle_tool = '<CR>', next_tool = ']t', prev_tool = '[t',
