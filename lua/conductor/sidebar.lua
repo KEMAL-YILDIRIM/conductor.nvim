@@ -676,18 +676,41 @@ local function setup_keymaps()
     end
   end, vim.tbl_extend('force', options, { desc = 'Conductor: prompt instance' }))
 
+  ---Folder and name of the session under the cursor (managed or external).
+  ---@return string|nil cwd, string|nil name
+  local function session_folder_at_cursor()
+    local instance = instance_at_cursor()
+    if instance then
+      return instance.cwd, instance.name
+    end
+    local row = row_at_cursor()
+    if row and row.external then
+      return row.external.cwd, row.external.name
+    end
+    return nil, nil
+  end
+
   config.map('sidebar', 'new', 'n', function()
+    -- Read the folder before prompting: the prompts can move focus away from
+    -- the sidebar, which would change what is "under the cursor".
+    local default_folder = session_folder_at_cursor() or vim.fn.getcwd()
     vim.ui.input({ prompt = 'session name (empty = auto): ' }, function(name)
       if name == nil then
         return
       end
-      local instance, spawn_error = require('conductor.supervisor').spawn { name = name ~= '' and name or nil, name_explicit = name ~= '' }
-      if not instance then
-        vim.notify('conductor: ' .. (spawn_error or 'spawn failed'), vim.log.levels.ERROR)
-        return
-      end
-      -- Open the new instance's chat in the shared chat window.
-      require('conductor.chatlog').open(instance)
+      config.prompt_location(default_folder, function(cwd)
+        local instance, spawn_error = require('conductor.supervisor').spawn {
+          name = name ~= '' and name or nil,
+          name_explicit = name ~= '',
+          cwd = cwd,
+        }
+        if not instance then
+          vim.notify('conductor: ' .. (spawn_error or 'spawn failed'), vim.log.levels.ERROR)
+          return
+        end
+        -- Open the new instance's chat in the shared chat window.
+        require('conductor.chatlog').open(instance)
+      end)
     end)
   end, vim.tbl_extend('force', options, { desc = 'Conductor: new session' }))
 
@@ -704,20 +727,6 @@ local function setup_keymaps()
       require('conductor.supervisor').remove(instance)
     end
   end, vim.tbl_extend('force', options, { desc = 'Conductor: kill instance' }))
-
-  ---Folder and name of the session under the cursor (managed or external).
-  ---@return string|nil cwd, string|nil name
-  local function session_folder_at_cursor()
-    local instance = instance_at_cursor()
-    if instance then
-      return instance.cwd, instance.name
-    end
-    local row = row_at_cursor()
-    if row and row.external then
-      return row.external.cwd, row.external.name
-    end
-    return nil, nil
-  end
 
   config.map('sidebar', 'review', 'n', function()
     local cwd = session_folder_at_cursor()

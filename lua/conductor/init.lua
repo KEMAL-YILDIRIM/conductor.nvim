@@ -32,15 +32,7 @@ function M.setup(opts)
       -- Confirm the working directory before spawning: pre-fill the current
       -- cwd (editable) so it can be corrected without silently landing in the
       -- wrong project.
-      vim.ui.input({ prompt = 'Location: ', default = vim.fn.getcwd(), completion = 'dir' }, function(location)
-        if location == nil then
-          return -- cancelled
-        end
-        local cwd = vim.fs.normalize(vim.fn.expand(vim.trim(location)))
-        if cwd == '' then
-          vim.notify('conductor: location must not be empty', vim.log.levels.ERROR)
-          return
-        end
+      config.prompt_location(vim.fn.getcwd(), function(cwd)
         local instance, spawn_error = require('conductor.supervisor').spawn { name = name, name_explicit = name ~= nil, cwd = cwd }
         if instance then
           require('conductor.sidebar').open()

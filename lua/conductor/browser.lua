@@ -1218,15 +1218,7 @@ local function create_new_session()
       return -- cancelled
     end
     name = vim.trim(name)
-    vim.ui.input({ prompt = 'Location: ', default = cwd_at_cursor(), completion = 'dir' }, function(location)
-      if location == nil then
-        return -- cancelled
-      end
-      local cwd = vim.fs.normalize(vim.fn.expand(vim.trim(location)))
-      if cwd == '' then
-        vim.notify('conductor: location must not be empty', vim.log.levels.ERROR)
-        return
-      end
+    require('conductor.config').prompt_location(cwd_at_cursor(), function(cwd)
       -- Spawn a managed instance (headless RPC) and open its chat, mirroring
       -- `:Conductor new`. This both creates the session *and* attaches to it,
       -- instead of only writing an empty file to disk.

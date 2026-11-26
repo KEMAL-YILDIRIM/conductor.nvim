@@ -180,4 +180,25 @@ function M.map(context, action, mode, rhs, opts)
   vim.keymap.set(mode, lhs, rhs, opts)
 end
 
+---Ask for the folder a new session should start in. The prompt is pre-filled
+---with `default` (editable, with directory completion) so the location is
+---confirmed or corrected before anything is spawned. The answer is trimmed,
+---expanded (`~`, environment variables) and normalized. Cancelling does
+---nothing; an empty answer is reported as an error.
+---@param default string folder shown pre-filled in the prompt
+---@param on_done fun(cwd: string) called with the chosen folder
+function M.prompt_location(default, on_done)
+  vim.ui.input({ prompt = 'Location: ', default = default, completion = 'dir' }, function(location)
+    if location == nil then
+      return -- cancelled
+    end
+    local cwd = vim.fs.normalize(vim.fn.expand(vim.trim(location)))
+    if cwd == '' then
+      vim.notify('conductor: location must not be empty', vim.log.levels.ERROR)
+      return
+    end
+    on_done(cwd)
+  end)
+end
+
 return M
