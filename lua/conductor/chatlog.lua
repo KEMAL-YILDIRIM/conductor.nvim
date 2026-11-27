@@ -102,6 +102,40 @@ local function render_lines(instance)
   return lines, tool_lines
 end
 
+---Winbar text pinning the conversation's first prompt above the log: one
+---line, whitespace flattened, cut to fit the window width. Empty until the
+---conversation has a user message.
+---@param instance ConductorInstance
+---@param window integer
+---@return string
+local function first_prompt_winbar(instance, window)
+  local first_prompt
+  for _, entry in ipairs(instance.log) do
+    if entry.role == 'user' then
+      first_prompt = entry.text
+      break
+    end
+  end
+  if not first_prompt then
+    return ''
+  end
+  local prefix = ' You: '
+  local text = vim.trim(first_prompt:gsub('%s+', ' '))
+  local available = vim.api.nvim_win_get_width(window) - vim.fn.strdisplaywidth(prefix) - 1
+  if vim.fn.strdisplaywidth(text) > available then
+    local kept = math.max(available - 1, 0)
+    -- Drop characters until the text fits (handles wide characters).
+    local character_count = vim.fn.strchars(text)
+    text = vim.fn.strcharpart(text, 0, math.min(kept, character_count))
+    while vim.fn.strdisplaywidth(text) > kept and text ~= '' do
+      text = vim.fn.strcharpart(text, 0, vim.fn.strchars(text) - 1)
+    end
+    text = text .. '…'
+  end
+  -- `%` is statusline syntax: escape it so the prompt renders literally.
+  return '%#Title#' .. prefix .. '%#Normal#' .. text:gsub('%%', '%%%%')
+end
+
 ---Minimum interval between chat re-renders while streaming. Streaming emits one
 ---`text_delta` per token, and each render rebuilds the whole buffer (O(log)), so
 ---rendering per-token makes long conversations lag. We coalesce bursts into at
@@ -132,9 +166,29 @@ local function do_render(instance)
   vim.bo[bufnr].modifiable = false
 
   for window, was_at_tail in pairs(tail_windows) do
-    if was_at_tail and vim.api.nvim_win_is_valid(window) then
-      vim.api.nvim_win_set_cursor(window, { #lines, 0 })
+    if vim.api.nvim_win_is_valid(window) then
+      if was_at_tail then
+        vim.api.nvim_win_set_cursor(window, { #lines, 0 })
+      end
+      vim.wo[window].winbar = first_prompt_winbar(instance, window)
     end
+  end
+end
+
+---Render now (skipping the throttle) and move the log window to the last
+---line, so an opened chat starts at the bottom of the conversation. From
+---there `do_render`'s tail-following keeps it at the bottom while streaming.
+---@param instance ConductorInstance
+local function render_at_bottom(instance)
+  local view = view_for(instance)
+  if view.refresh_timer then
+    view.refresh_timer:stop()
+    view.refresh_pending = false
+  end
+  view.last_render = vim.uv.now()
+  do_render(instance)
+  if window_valid(shell.log_win) and vim.api.nvim_win_get_buf(shell.log_win) == instance.chat_bufnr then
+    vim.api.nvim_win_set_cursor(shell.log_win, { vim.api.nvim_buf_line_count(instance.chat_bufnr), 0 })
   end
 end
 
@@ -239,6 +293,9 @@ local function submit_input(instance)
   -- keep the text so it can be fixed instead of retyped.
   if require('conductor.supervisor').submit(instance, text) then
     vim.api.nvim_buf_set_lines(view.input_buf, 0, -1, false, {})
+    -- Sent: leave insert mode (takes effect once the mapping returns).
+    require('conductor.completion').close_if_open()
+    vim.cmd 'stopinsert'
   end
 end
 
@@ -410,7 +467,7 @@ function M.open(instance, opts)
   if window_valid(shell.log_win) and window_valid(shell.input_win) then
     display_in_shell(instance)
     vim.api.nvim_set_current_win(shell.log_win)
-    M.refresh(instance)
+    render_at_bottom(instance)
     require('conductor.notify').mark_read(instance)
     require('conductor.sidebar').reveal()
     return
@@ -460,7 +517,7 @@ function M.open(instance, opts)
 
   shell.instance = instance
   vim.api.nvim_set_current_win(shell.log_win)
-  M.refresh(instance)
+  render_at_bottom(instance)
   require('conductor.notify').mark_read(instance)
   -- Highlight this session on the sidebar and move its cursor there.
   require('conductor.sidebar').reveal()

@@ -1,0 +1,127 @@
+-- Headless checks for the live chat view: opens at the bottom, pins the first
+-- prompt in the winbar, and leaves insert mode after sending. Run from the
+-- repository root:
+--   nvim -u NONE -l tests/chat_view_spec.lua
+-- Exits non-zero on failure.
+package.path = './lua/?.lua;./lua/?/init.lua;' .. package.path
+for name in pairs(package.loaded) do
+  if name:match '^conductor' then
+    package.loaded[name] = nil
+  end
+end
+
+local failures = 0
+local function check(condition, message)
+  if condition then
+    print('ok    ' .. message)
+  else
+    failures = failures + 1
+    print('FAIL  ' .. message)
+  end
+end
+
+vim.o.columns = 120
+vim.o.lines = 40
+
+-- A conversation much taller than the window.
+local function long_log(first_prompt)
+  local log = { { role = 'user', text = first_prompt } }
+  for index = 1, 40 do
+    log[#log + 1] = { role = 'assistant', text = ('answer %d'):format(index) }
+    log[#log + 1] = { role = 'user', text = ('follow-up %d'):format(index) }
+  end
+  return log
+end
+
+local supervisor = require 'conductor.supervisor'
+local first = { id = 1, name = 'first', status = 'idle', handle = {}, log = long_log 'fix the 100% bug\nin the parser', partial = '' }
+local second = { id = 2, name = 'second', status = 'idle', handle = {}, log = long_log(('long prompt '):rep(30)), partial = '' }
+local empty = { id = 3, name = 'empty', status = 'idle', handle = {}, log = {}, partial = '' }
+supervisor.instances[1] = first
+supervisor.instances[2] = second
+supervisor.instances[3] = empty
+supervisor.list = function()
+  return { first, second, empty }
+end
+local external = require 'conductor.external'
+external.list_cached = function()
+  return {}
+end
+external.refresh_async = function() end
+require('conductor.review').cached_count = function()
+  return nil
+end
+
+require('conductor').setup { sidebar = { persist = false } }
+local chatlog = require 'conductor.chatlog'
+
+local function log_window()
+  for _, window in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if chatlog.is_shell_window(window) and vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(window)):match 'conductor://chat/' then
+      return window
+    end
+  end
+end
+
+local function at_bottom(instance)
+  local window = log_window()
+  return vim.api.nvim_win_get_cursor(window)[1] == vim.api.nvim_buf_line_count(instance.chat_bufnr)
+end
+
+-- 1. Opens at the bottom.
+chatlog.open(first)
+check(at_bottom(first), 'first open puts the cursor on the last line')
+vim.api.nvim_win_set_cursor(log_window(), { 1, 0 })
+chatlog.open(second)
+check(at_bottom(second), 'swapping in another session starts at its bottom')
+vim.api.nvim_win_set_cursor(log_window(), { 1, 0 })
+chatlog.open(first)
+check(at_bottom(first), 'swapping back after scrolling up starts at the bottom again')
+
+-- 2. First prompt pinned in the winbar.
+local winbar = vim.wo[log_window()].winbar
+check(winbar:find('You: ', 1, true) ~= nil, 'winbar has the "You:" label (got ' .. winbar .. ')')
+check(winbar:find('fix the 100%% bug in the parser', 1, true) ~= nil, 'winbar shows the first prompt on one line with % escaped')
+check(winbar:find('follow-up', 1, true) == nil, 'winbar shows the first prompt, not a later one')
+chatlog.open(second)
+winbar = vim.wo[log_window()].winbar
+check(winbar:sub(-3) == '…', 'long first prompt is cut with an ellipsis')
+local window_width = vim.api.nvim_win_get_width(log_window())
+local rendered = winbar:gsub('%%#%w+#', '')
+check(vim.fn.strdisplaywidth(rendered) <= window_width, 'cut prompt fits the window width')
+chatlog.open(empty)
+check(vim.wo[log_window()].winbar == '', 'no winbar before the first user message')
+local first_line = vim.api.nvim_buf_get_lines(first.chat_bufnr, 0, -1, false)
+check(vim.tbl_contains(first_line, 'fix the 100% bug'), 'first prompt also stays in the scrolling log')
+
+-- 3. Normal mode after sending.
+chatlog.open(first)
+local submitted
+local accept = true
+supervisor.submit = function(_, text)
+  submitted = text
+  return accept
+end
+-- The mode after <CR> is probed by typing `ix`: in normal mode `i` enters
+-- insert and only `x` is typed; still in insert mode, `ix` is typed. (Feeding
+-- with the `!` flag to stay in insert mode crashes `nvim -l`.)
+local function input_text()
+  return table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_get_current_buf(), 0, -1, false), '\n')
+end
+vim.api.nvim_set_current_win(log_window())
+vim.api.nvim_feedkeys('i', 'mx', false) -- chat `i` focuses the input bar
+vim.api.nvim_feedkeys('ihello' .. vim.keycode '<CR>' .. 'ix' .. vim.keycode '<Esc>', 'mx', false)
+check(submitted == 'hello', 'prompt was sent (got ' .. tostring(submitted) .. ')')
+check(input_text() == 'x', 'input cleared and normal mode after sending (got [' .. input_text() .. '])')
+
+accept = false
+vim.api.nvim_buf_set_lines(0, 0, -1, false, {})
+vim.api.nvim_feedkeys('i/bogus' .. vim.keycode '<CR>' .. 'ix' .. vim.keycode '<Esc>', 'mx', false)
+check(input_text() == '/bogusix', 'refused input keeps its text and stays in insert mode (got [' .. input_text() .. '])')
+
+if failures > 0 then
+  print(('%d check(s) failed'):format(failures))
+  vim.cmd 'cquit 1'
+end
+print 'all checks passed'
+vim.cmd 'qall!'
