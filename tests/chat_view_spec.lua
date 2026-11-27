@@ -89,6 +89,24 @@ check(winbar:sub(-3) == '…', 'long first prompt is cut with an ellipsis')
 local window_width = vim.api.nvim_win_get_width(log_window())
 local rendered = winbar:gsub('%%#%w+#', '')
 check(vim.fn.strdisplaywidth(rendered) <= window_width, 'cut prompt fits the window width')
+-- Resizing re-cuts the winbar without a re-render. Headless Neovim does not
+-- fire WinResized on its own, so fire it after the resize.
+local function rendered_width()
+  return vim.fn.strdisplaywidth((vim.wo[log_window()].winbar:gsub('%%#%w+#', '')))
+end
+local wide_width = rendered_width()
+-- The log window needs a side neighbour to give its width to.
+local chat_window = log_window()
+vim.cmd 'topleft vnew'
+local neighbour = vim.api.nvim_get_current_win()
+vim.api.nvim_win_set_width(chat_window, 50)
+vim.api.nvim_exec_autocmds('WinResized', {})
+check(rendered_width() <= 50 and rendered_width() < wide_width, 'narrowing the window re-cuts the winbar (got ' .. rendered_width() .. ')')
+vim.api.nvim_win_close(neighbour, true)
+vim.api.nvim_set_current_win(chat_window)
+vim.api.nvim_exec_autocmds('WinResized', {})
+check(rendered_width() > 50, 'widening the window lengthens the winbar again (got ' .. rendered_width() .. ')')
+
 chatlog.open(empty)
 check(vim.wo[log_window()].winbar == '', 'no winbar before the first user message')
 local first_line = vim.api.nvim_buf_get_lines(first.chat_bufnr, 0, -1, false)

@@ -192,6 +192,18 @@ local function render_at_bottom(instance)
   end
 end
 
+-- Re-cut the pinned first prompt when the log window changes width, so an
+-- idle session (no re-render) still fits its winbar to the new size.
+vim.api.nvim_create_autocmd({ 'WinResized', 'VimResized' }, {
+  group = vim.api.nvim_create_augroup('conductor_chat_winbar', { clear = true }),
+  callback = function()
+    local instance = shell.instance
+    if instance and window_valid(shell.log_win) and vim.api.nvim_win_get_buf(shell.log_win) == instance.chat_bufnr then
+      vim.wo[shell.log_win].winbar = first_prompt_winbar(instance, shell.log_win)
+    end
+  end,
+})
+
 ---Throttled re-render: renders immediately if enough time has elapsed since the
 ---last render, otherwise schedules a single trailing render. This keeps streaming
 ---smooth without dropping the final state.
