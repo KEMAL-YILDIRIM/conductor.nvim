@@ -137,6 +137,32 @@ vim.api.nvim_buf_set_lines(0, 0, -1, false, {})
 vim.api.nvim_feedkeys('i/bogus' .. vim.keycode '<CR>' .. 'ix' .. vim.keycode '<Esc>', 'mx', false)
 check(input_text() == '/bogusix', 'refused input keeps its text and stays in insert mode (got [' .. input_text() .. '])')
 
+-- 5. The chat buffer exposes its session file for the statusline.
+-- `redrawstatus!` segfaults Neovim 0.12.6 under `nvim -l` at this point of the
+-- spec (also on main, without this feature); the checks below evaluate the
+-- statusline directly, so skip the real redraw.
+require('conductor.statusline').refresh = function() end
+local function update()
+  vim.api.nvim_exec_autocmds('User', { pattern = 'ConductorUpdate', modeline = false })
+end
+local function chat_statusline()
+  return vim.api.nvim_eval_statusline(vim.wo[log_window()].statusline, { winid = log_window() }).str
+end
+chatlog.open(empty)
+check(vim.b[empty.chat_bufnr].conductor_session_path == nil, 'fresh session has no session path yet')
+check(chat_statusline():match 'conductor://chat/3' ~= nil, 'statusline falls back to the buffer name (got ' .. chat_statusline() .. ')')
+local buffer_name = vim.api.nvim_buf_get_name(empty.chat_bufnr)
+local buffer_count = #vim.api.nvim_list_bufs()
+empty.session_path = 'D:/sessions/100%/one.jsonl'
+update()
+check(vim.b[empty.chat_bufnr].conductor_session_path == empty.session_path, 'session path set once known')
+check(chat_statusline() == ' D:/sessions/100%/one.jsonl', 'statusline shows the path with % escaped (got ' .. chat_statusline() .. ')')
+empty.session_path = 'D:/sessions/two.jsonl'
+update()
+check(vim.b[empty.chat_bufnr].conductor_session_path == 'D:/sessions/two.jsonl', 'session path follows a session switch')
+check(vim.api.nvim_buf_get_name(empty.chat_bufnr) == buffer_name, 'buffer is not renamed')
+check(#vim.api.nvim_list_bufs() == buffer_count, 'no extra buffers created')
+
 if failures > 0 then
   print(('%d check(s) failed'):format(failures))
   vim.cmd 'cquit 1'

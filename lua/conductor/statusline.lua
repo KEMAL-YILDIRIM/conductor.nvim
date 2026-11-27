@@ -146,7 +146,9 @@ function M.render()
   local bufnr = vim.api.nvim_get_current_buf()
   local instance = M.instance_for(bufnr)
   if not instance then
-    return ' %f'
+    -- Chat log buffer: show its session file instead of `conductor://chat/<id>`.
+    local path = vim.b[bufnr].conductor_session_path
+    return path and (' ' .. escape(path)) or ' %f'
   end
   local parts = {}
   for _, detail in ipairs(M.details(bufnr)) do
@@ -155,7 +157,7 @@ function M.render()
   return (' %s%%=%s '):format(table.concat(parts, ' %#Comment#·%* '), escape(M.status_label(instance)))
 end
 
----Window-local `statusline` value for the chat input window.
+---Window-local `statusline` value for the chat log and input windows.
 ---@return string
 function M.expression()
   return "%{%v:lua.require'conductor.statusline'.render()%}"

@@ -22,11 +22,31 @@ local views = {}
 ---@type { log_win: integer|nil, input_win: integer|nil, instance: ConductorInstance|nil }
 local shell = { log_win = nil, input_win = nil, instance = nil }
 
--- Keep the input window's statusline current when model/context/status change.
+---Expose the instance's session file on its chat buffer as
+---`b:conductor_session_path`, for statusline `filename` components (the buffer
+---itself is named `conductor://chat/<id>`). Unset until pi reports a file;
+---follows new/fork/clone switches.
+---@param instance ConductorInstance
+local function sync_session_path(instance)
+  local bufnr = instance.chat_bufnr
+  if not bufnr or not vim.api.nvim_buf_is_valid(bufnr) then
+    return
+  end
+  local path = type(instance.session_path) == 'string' and instance.session_path ~= '' and instance.session_path or nil
+  if vim.b[bufnr].conductor_session_path ~= path then
+    vim.b[bufnr].conductor_session_path = path
+  end
+end
+
+-- Keep the chat statuslines current when model/context/status or the
+-- session file change.
 vim.api.nvim_create_autocmd('User', {
   group = vim.api.nvim_create_augroup('conductor_chat_statusline', { clear = true }),
   pattern = 'ConductorUpdate',
   callback = function()
+    for _, instance in pairs(require('conductor.supervisor').instances) do
+      sync_session_path(instance)
+    end
     if shell.input_win and vim.api.nvim_win_is_valid(shell.input_win) then
       require('conductor.statusline').refresh()
     end
@@ -425,6 +445,11 @@ end
 local function display_in_shell(instance)
   vim.api.nvim_win_set_buf(shell.log_win, instance.chat_bufnr)
   vim.api.nvim_win_set_buf(shell.input_win, ensure_input_buf(instance))
+  -- Window options are remembered per buffer, so a swap can bring back a
+  -- stale statusline: re-apply ours.
+  local expression = require('conductor.statusline').expression()
+  vim.wo[shell.log_win].statusline = expression
+  vim.wo[shell.input_win].statusline = expression
   shell.instance = instance
 end
 
@@ -473,6 +498,7 @@ function M.open(instance, opts)
 
     require('conductor.help').attach(bufnr)
   end
+  sync_session_path(instance)
 
   -- Shell already open: just swap this instance's buffers into the shared
   -- windows and focus the log. No new split.
@@ -515,6 +541,8 @@ function M.open(instance, opts)
   vim.wo[shell.log_win].number = false
   vim.wo[shell.log_win].relativenumber = false
   vim.wo[shell.log_win].signcolumn = 'no'
+  -- Session file path in the statusline (see `conductor.statusline`).
+  vim.wo[shell.log_win].statusline = require('conductor.statusline').expression()
 
   vim.cmd 'belowright 5split'
   shell.input_win = vim.api.nvim_get_current_win()
