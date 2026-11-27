@@ -52,17 +52,14 @@ local status_led_groups = {
 
 local status_labels = require('conductor.statusline').status_labels
 
----Status-light group for a managed instance: a dialog waiting for an answer
----and an unread finished turn get their own colours.
+---Status-light group for a managed instance. Every "waiting for you" state
+---(idle, finished turn, pending dialog) is yellow: bright while unread,
+---dimmed once its chat has been seen.
 ---@param instance ConductorInstance
 ---@return string
 local function instance_led_group(instance)
-  local notify = require 'conductor.notify'
-  if notify.is_blocked(instance) then
-    return 'ConductorLedBlocked'
-  end
   if instance.unread and instance.status == 'needs_input' then
-    return 'ConductorLedDone'
+    return require('conductor.notify').is_blocked(instance) and 'ConductorLedBlocked' or 'ConductorLedDone'
   end
   return status_led_groups[instance.status] or 'ConductorLedExited'
 end
@@ -76,14 +73,16 @@ local function ensure_highlights()
     spec.default = true
     vim.api.nvim_set_hl(0, name, spec)
   end
+  -- green running, red error, blue starting, gray exited; yellow waits for
+  -- you: bright = unread (Done/Blocked), dimmed = already seen (Waiting/Idle).
   define('ConductorLedRunning', { fg = '#8bcd5b' })
-  define('ConductorLedWaiting', { fg = '#4fa6ed' })
-  define('ConductorLedIdle', { fg = '#a0784e' })
-  define('ConductorLedStarting', { fg = '#e5c07b' })
   define('ConductorLedError', { fg = '#e86671' })
+  define('ConductorLedStarting', { fg = '#4fa6ed' })
   define('ConductorLedExited', { fg = '#5c6370' })
-  define('ConductorLedBlocked', { fg = '#e8a04e' })
-  define('ConductorLedDone', { fg = '#3fd6b0' })
+  define('ConductorLedDone', { fg = '#ffd75f' })
+  define('ConductorLedBlocked', { link = 'ConductorLedDone' })
+  define('ConductorLedWaiting', { fg = '#9c8a4a' })
+  define('ConductorLedIdle', { link = 'ConductorLedWaiting' })
   define('ConductorSidebarUnread', { bold = true })
   define('ConductorSidebarSection', { link = 'Title' })
 
