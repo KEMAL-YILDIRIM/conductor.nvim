@@ -126,14 +126,57 @@ end
 local function input_text()
   return table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_get_current_buf(), 0, -1, false), '\n')
 end
-vim.api.nvim_set_current_win(log_window())
-vim.api.nvim_feedkeys('i', 'mx', false) -- chat `i` focuses the input bar
-vim.api.nvim_feedkeys('ihello' .. vim.keycode '<CR>' .. 'ix' .. vim.keycode '<Esc>', 'mx', false)
+local sidebar = require 'conductor.sidebar'
+local function focus_input()
+  vim.api.nvim_set_current_win(log_window())
+  vim.api.nvim_feedkeys('i', 'mx', false) -- chat `i` focuses the input bar
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, {})
+end
+
+-- Sessions pane closed: a real prompt stays in the input bar, in normal mode
+-- (no jump to a new tab).
+local tab_count = #vim.api.nvim_list_tabpages()
+focus_input()
+local input_buf = vim.api.nvim_get_current_buf()
+vim.api.nvim_feedkeys('iearly' .. vim.keycode '<CR>' .. 'ix' .. vim.keycode '<Esc>', 'mx', false)
+vim.wait(50)
+check(submitted == 'early', 'prompt was sent with the pane closed (got ' .. tostring(submitted) .. ')')
+check(vim.api.nvim_get_current_buf() == input_buf, 'pane closed: focus stays in the input bar')
+check(#vim.api.nvim_list_tabpages() == tab_count, 'pane closed: no new tab is opened')
+check(input_text() == 'x', 'pane closed: input cleared and normal mode (got [' .. input_text() .. '])')
+
+-- Usual layout: sessions pane on the left, chat opened from it on the same tab.
+-- The pane opens on its own tab first, so closing the old chat windows does
+-- not close the last window.
+sidebar.open()
+local sidebar_window = vim.api.nvim_get_current_win()
+chatlog.close(first)
+vim.api.nvim_set_current_win(sidebar_window)
+chatlog.open(first)
+
+-- A real prompt: input cleared, then focus moves to the live sessions pane
+-- in normal mode.
+focus_input()
+check(vim.api.nvim_get_current_buf() == input_buf, 'input bar focused beside the pane (precondition)')
+vim.api.nvim_feedkeys('ihello' .. vim.keycode '<CR>', 'mx', false)
+vim.wait(500, function()
+  return sidebar.is_window(vim.api.nvim_get_current_win())
+end)
 check(submitted == 'hello', 'prompt was sent (got ' .. tostring(submitted) .. ')')
-check(input_text() == 'x', 'input cleared and normal mode after sending (got [' .. input_text() .. '])')
+check(table.concat(vim.api.nvim_buf_get_lines(input_buf, 0, -1, false), '') == '', 'input is cleared after sending')
+check(sidebar.is_window(vim.api.nvim_get_current_win()), 'focus moves to the live sessions pane after sending')
+check(vim.api.nvim_get_mode().mode == 'n', 'normal mode in the sessions pane (got ' .. vim.api.nvim_get_mode().mode .. ')')
+
+-- A successful `/` command stays in the input bar, in normal mode.
+focus_input()
+vim.api.nvim_feedkeys('i/fork' .. vim.keycode '<CR>' .. 'ix' .. vim.keycode '<Esc>', 'mx', false)
+vim.wait(50)
+check(submitted == '/fork', 'command was sent (got ' .. tostring(submitted) .. ')')
+check(vim.api.nvim_get_current_buf() == input_buf, 'a `/` command keeps focus in the input bar')
+check(input_text() == 'x', 'input cleared and normal mode after a command (got [' .. input_text() .. '])')
 
 accept = false
-vim.api.nvim_buf_set_lines(0, 0, -1, false, {})
+focus_input()
 vim.api.nvim_feedkeys('i/bogus' .. vim.keycode '<CR>' .. 'ix' .. vim.keycode '<Esc>', 'mx', false)
 check(input_text() == '/bogusix', 'refused input keeps its text and stays in insert mode (got [' .. input_text() .. '])')
 

@@ -328,6 +328,22 @@ local function submit_input(instance)
     -- Sent: leave insert mode (takes effect once the mapping returns).
     require('conductor.completion').close_if_open()
     vim.cmd 'stopinsert'
+    -- A real prompt hands focus to the live sessions pane when it is open on
+    -- this tab (`sidebar.open()` would build it on a new tab, away from the
+    -- chat). Built-in `/` commands stay in the input bar, e.g. `/fork`
+    -- restores a message there to edit. Scheduled so insert mode has fully
+    -- ended before focus moves.
+    if text:sub(1, 1) ~= '/' then
+      vim.schedule(function()
+        local sidebar = require 'conductor.sidebar'
+        for _, window in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+          if sidebar.is_window(window) then
+            vim.api.nvim_set_current_win(window)
+            return
+          end
+        end
+      end)
+    end
   end
 end
 
