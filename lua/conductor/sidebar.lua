@@ -73,15 +73,15 @@ local function ensure_highlights()
     spec.default = true
     vim.api.nvim_set_hl(0, name, spec)
   end
-  -- green running, red error, blue starting, gray exited; yellow waits for
-  -- you: bright = unread (Done/Blocked), dimmed = already seen (Waiting/Idle).
+  -- green running, red error, bluish white starting; bright yellow = unread
+  -- and waiting for you (Done/Blocked); one gray for seen, idle and exited.
   define('ConductorLedRunning', { fg = '#8bcd5b' })
   define('ConductorLedError', { fg = '#e86671' })
-  define('ConductorLedStarting', { fg = '#4fa6ed' })
+  define('ConductorLedStarting', { fg = '#cfe2ff' })
   define('ConductorLedExited', { fg = '#5c6370' })
   define('ConductorLedDone', { fg = '#ffd75f' })
   define('ConductorLedBlocked', { link = 'ConductorLedDone' })
-  define('ConductorLedWaiting', { fg = '#9c8a4a' })
+  define('ConductorLedWaiting', { link = 'ConductorLedExited' })
   define('ConductorLedIdle', { link = 'ConductorLedWaiting' })
   define('ConductorSidebarUnread', { bold = true })
   define('ConductorSidebarSection', { link = 'Title' })
