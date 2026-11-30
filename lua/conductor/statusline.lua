@@ -146,9 +146,11 @@ function M.render()
   local bufnr = vim.api.nvim_get_current_buf()
   local instance = M.instance_for(bufnr)
   if not instance then
-    -- Chat log buffer: show its session file instead of `conductor://chat/<id>`.
-    local path = vim.b[bufnr].conductor_session_path
-    return path and (' ' .. escape(path)) or ' %f'
+    -- Chat log buffer: show its session folder instead of `conductor://chat/<id>`.
+    local cwd = vim.b[bufnr].conductor_cwd
+    -- `%*` keeps the leading space: Neovim drops it from a `%{%...%}` result
+    -- that contains no `%` item.
+    return cwd and ('%* ' .. escape(cwd)) or ' %f'
   end
   local parts = {}
   for _, detail in ipairs(M.details(bufnr)) do
