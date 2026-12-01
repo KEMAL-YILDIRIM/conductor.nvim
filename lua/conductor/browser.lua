@@ -887,6 +887,7 @@ local function toggle_tool_at_cursor()
   vim.bo[state.content_buf].modifiable = true
   vim.api.nvim_buf_set_lines(state.content_buf, 0, -1, false, lines)
   vim.bo[state.content_buf].modifiable = false
+  require('conductor.highlights').highlight_user_headers(state.content_buf)
   for row, index in pairs(tool_lines) do
     if index == entry_index then
       vim.api.nvim_win_set_cursor(0, { row, 0 })
@@ -994,6 +995,7 @@ local function set_content_lines(buffer_lines)
   vim.bo[state.content_buf].modifiable = true
   vim.api.nvim_buf_set_lines(state.content_buf, 0, -1, false, buffer_lines)
   vim.bo[state.content_buf].modifiable = false
+  require('conductor.highlights').highlight_user_headers(state.content_buf)
 end
 
 ---Scroll the content window to the first line containing `query` and centre it,

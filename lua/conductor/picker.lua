@@ -179,6 +179,7 @@ function M.highlight_markdown_preview(bufnr)
   -- `syntax` fires the `Syntax` (not `FileType`) autocmd, so Treesitter's
   -- default `FileType`-based `vim.treesitter.start` never attaches here.
   vim.bo[bufnr].syntax = 'markdown'
+  require('conductor.highlights').highlight_user_headers(bufnr)
 end
 
 --- Shared actions ----------------------------------------------------------

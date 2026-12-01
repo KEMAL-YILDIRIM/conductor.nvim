@@ -183,6 +183,7 @@ local function do_render(instance)
   vim.bo[bufnr].modifiable = true
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
   vim.bo[bufnr].modifiable = false
+  require('conductor.highlights').highlight_user_headers(bufnr)
 
   for window, was_at_tail in pairs(tail_windows) do
     if vim.api.nvim_win_is_valid(window) then
