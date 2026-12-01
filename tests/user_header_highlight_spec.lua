@@ -53,7 +53,7 @@ check(#rows == 2, 'exactly the two `## You` lines are highlighted')
 check(rows[1] == 2 and rows[2] == 8, 'highlights sit on rows 3 and 9')
 
 local group = vim.api.nvim_get_hl(0, { name = 'ConductorUserHeader' })
-check(type(group.fg) == 'number' and group.bold == true, 'ConductorUserHeader is defined with a colour and bold')
+check(group.fg == 0x12c000 and group.bold == true, 'ConductorUserHeader defaults to bold #12c000')
 
 -- Re-render with fewer headers: stale marks must be cleared.
 vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { '## Agent', 'only agent' })

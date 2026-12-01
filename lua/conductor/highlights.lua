@@ -7,15 +7,13 @@ local namespace = vim.api.nvim_create_namespace 'conductor_user_header'
 ---The exact line every renderer writes above a user message.
 M.USER_HEADER = '## You'
 
-local FALLBACK_GREEN = 0x98c379
+---Default `## You` header colour, the same in every theme.
+M.DEFAULT_GREEN = 0x12c000
 
----Define `ConductorUserHeader`: bold green taken from the theme's
----`DiagnosticOk` foreground, falling back to a fixed green. `default = true`
----so a user-defined group wins.
+---Define `ConductorUserHeader` as bold `#12c000`. `default = true` so a
+---user-defined group wins.
 function M.define()
-  local ok = vim.api.nvim_get_hl(0, { name = 'DiagnosticOk', link = false })
-  local green = type(ok.fg) == 'number' and ok.fg or FALLBACK_GREEN
-  vim.api.nvim_set_hl(0, 'ConductorUserHeader', { fg = green, bold = true, default = true })
+  vim.api.nvim_set_hl(0, 'ConductorUserHeader', { fg = M.DEFAULT_GREEN, bold = true, default = true })
 end
 
 local initialized = false
