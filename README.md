@@ -274,6 +274,7 @@ require('conductor').setup {
     },
     sidebar = {
       open_chat = '<CR>', prompt = 'p', new = 'n', stop = 's', kill = 'x', close = 'q',
+      resume = 'r', -- resume in a terminal (stops the headless agent)
       review = 'd', edit_changes = 'e', details = 'K', -- K: status, todo, changes, paths, full first prompt
       next_unread = 'u', -- jump to the next unread session
     },

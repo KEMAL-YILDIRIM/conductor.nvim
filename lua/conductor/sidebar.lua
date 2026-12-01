@@ -727,6 +727,55 @@ local function setup_keymaps()
     end
   end, vim.tbl_extend('force', options, { desc = 'Conductor: kill instance' }))
 
+  config.map('sidebar', 'resume', 'n', function()
+    local row = row_at_cursor()
+    if row and row.external then
+      vim.notify(('conductor: already running in a terminal (pid %d)'):format(row.external.pid), vim.log.levels.INFO)
+      return
+    end
+    local instance = instance_at_cursor()
+    if not instance then
+      return
+    end
+    if not instance.session_path then
+      vim.notify('conductor: this session has no session file to resume yet', vim.log.levels.WARN)
+      return
+    end
+    -- Already owned by a terminal pi: attached through the bridge, shown
+    -- read-only, or found live on disk.
+    local live = require('conductor.external').find_live(instance.session_path)
+    if (instance.handle and instance.handle.bridge) or instance.readonly or live then
+      local pid = live and live.pid
+      vim.notify('conductor: already running in a terminal' .. (pid and (' (pid %d)'):format(pid) or ''), vim.log.levels.INFO)
+      return
+    end
+    -- Check the other-Neovim claim before stopping anything: `resume` would
+    -- refuse only after the instance was already stopped.
+    local persist = require 'conductor.persist'
+    local owner = persist.claimed_by(instance.session_path)
+    if owner then
+      vim.notify('conductor: ' .. persist.claimed_message(owner), vim.log.levels.WARN)
+      return
+    end
+    local function hand_over()
+      -- One session file, one pi process: stop the headless one first. The
+      -- instance stays as a stopped row, hidden behind the terminal pi's
+      -- External row while that one runs.
+      local supervisor = require 'conductor.supervisor'
+      supervisor.stop(instance)
+      require('conductor').resume { adapter = instance.adapter, path = instance.session_path, cwd = instance.cwd, name = instance.name }
+    end
+    if instance.status == 'streaming' or instance.status == 'starting' then
+      vim.ui.select({ 'Yes', 'No' }, { prompt = 'The agent is working; stop it and open the session in a terminal?' }, function(choice)
+        if choice == 'Yes' then
+          hand_over()
+        end
+      end)
+      return
+    end
+    hand_over()
+  end, vim.tbl_extend('force', options, { desc = 'Conductor: resume in a terminal (stops the headless agent)' }))
+
   config.map('sidebar', 'review', 'n', function()
     local cwd = session_folder_at_cursor()
     if cwd then

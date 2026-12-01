@@ -790,6 +790,24 @@ function M.abort(instance)
   end
 end
 
+---Kill the process but keep the instance as a stopped row (like a restored
+---one: `status = 'idle'`, no handle); the next prompt restarts it on its
+---session file. The handle is cleared before the kill so the exit callback
+---ignores it and the row is not reported as exited.
+---@param instance ConductorInstance
+function M.stop(instance)
+  stop_watch(instance)
+  local handle = instance.handle
+  instance.handle = nil
+  instance.pending_ui = nil
+  instance.partial = ''
+  if handle then
+    handle.kill()
+  end
+  instance.status = 'idle'
+  broadcast()
+end
+
 ---Kill the process and forget the instance.
 ---@param instance ConductorInstance
 function M.remove(instance)

@@ -124,6 +124,7 @@ local defaults = {
       new = 'n', ---Create a new session.
       stop = 's', ---Stop the running agent.
       kill = 'x', ---Kill / remove the instance.
+      resume = 'r', ---Resume the session in a terminal (stops the headless agent; the row stays as a stopped instance).
       review = 'd', ---Review the session's changes in diffview (needs diffview.nvim).
       edit_changes = 'e', ---Open the session's folder in a new tab, changed files in the quickfix list.
       details = 'K', ---Session details float: status, process, todo, changes, file path, folder, full first prompt (press again to focus it).

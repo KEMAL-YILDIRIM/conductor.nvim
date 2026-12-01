@@ -435,6 +435,7 @@ keymaps                                                  *conductor-keymaps*
           new = 'n',           -- spawn a new instance
           stop = 's',          -- stop the running agent
           kill = 'x',          -- kill / remove the instance
+          resume = 'r',        -- resume in a terminal (stops the headless agent)
           review = 'd',        -- review changes in diffview
           edit_changes = 'e',  -- open folder in a new tab, changes in quickfix
           close = 'q',         -- close the sidebar

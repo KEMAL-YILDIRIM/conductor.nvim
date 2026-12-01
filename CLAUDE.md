@@ -16,7 +16,8 @@ planned). See `CODEBASE_MAP.md` for the component map.
 - No build step (Lua plugin).
 - **Tests** (headless, run from the repository root):
   `nvim -u NONE -l tests/<name>_spec.lua` — `sidebar_width_details_spec`,
-  `todo_progress_spec`, `review_spec`, `notify_spec`, `chat_view_spec`. Each exits
+  `todo_progress_spec`, `review_spec`, `notify_spec`, `chat_view_spec`,
+  `sidebar_resume_spec`. Each exits
   non-zero on failure.
 
 ## Architecture Notes
