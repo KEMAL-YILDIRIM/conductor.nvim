@@ -103,11 +103,12 @@ Session list panel:                                    *conductor-browser-keys*
 
     j / k       Navigate sessions; the content panel follows
     <CR>        Focus the content panel
-    r           Resume the session in a terminal
-    a           Attach as a managed instance (headless RPC + chat)
-    o           Open the raw session `.jsonl` file
-    c           Toggle cwd-only / all-projects filter
-    R           Refresh the session list
+    gr          Resume the session in a terminal
+    ga          Attach as a managed instance (headless RPC + chat)
+    go          Open the raw session `.jsonl` file
+    gf          Toggle the folder filter: current folder only / all projects
+    gn          Create a new session
+    gR          Refresh the session list
     g/          Live grep across all sessions (type to filter; jumps to match)
     q           Close the browser
 
@@ -153,17 +154,22 @@ bundled presence extension), its progress is shown too (e.g.
 Sidebar mappings:                                      *conductor-sidebar-keys*
 
     <CR>        Open the chat buffer for the instance under the cursor
-    p           Send a prompt without opening the chat
-    n           Spawn a new instance
-    x           Kill the instance and remove it
-    d           Review the session's changes in diffview (needs
+    gp          Send a prompt without opening the chat
+    gn          Spawn a new instance
+    gc          Cancel the agent's running turn
+    gx          Kill the instance and remove it
+    gr          Resume the session in a terminal (stops the headless agent)
+    gd          Review the session's changes in diffview (needs
                 diffview.nvim). In a linked worktree the changes are
                 compared with where its branch split from the main
                 checkout's branch; in the main checkout, with HEAD.
                 Uncommitted work is included, and the right-hand side is
                 the real file, so edits land in the session's folder.
-    e           Open the session's folder in a new tab (|:tcd|) with its
+    ge          Open the session's folder in a new tab (|:tcd|) with its
                 changed files in the quickfix list
+    K           Session details float (press again to focus it)
+    j / k       Jump to the next / previous session
+    u           Jump to the next unread session
     q           Close the sidebar
 
 Status icons:                                        *conductor-sidebar-status*
@@ -286,10 +292,10 @@ Call `require('conductor').setup(opts)`. Defaults: >lua
         preview_max_lines_per_entry = 20, -- truncate bodies (0 = no limit)
       },
       sidebar = {
-        width = 36,            -- sidebar width in columns
+        width = 0.2,           -- 20% of the editor (min 25 columns)
       },
       browser = {
-        width = 44,            -- session-list panel width in columns
+        width = 0.2,           -- same rule as the sidebar
       },
       chat = {
         slash_completion = true, -- auto-open `/` completion in the input bar
@@ -329,12 +335,14 @@ picker.preview_max_lines_per_entry                    *conductor-picker.lines*
     Truncate each preview message body to this many lines (0 = no limit).
 
 sidebar.width                                        *conductor-sidebar.width*
-    Type: `number`, default: `36`
-    Sidebar width in columns.
+    Type: `number`, default: `0.2`
+    Sidebar width. A fraction (0 < width < 1) is a share of the editor
+    width, at least 25 columns, kept on resize; a value >= 1 is a column
+    count.
 
 browser.width                                        *conductor-browser.width*
-    Type: `number`, default: `44`
-    Session-list panel width in columns.
+    Type: `number`, default: `0.2`
+    Session-list panel width. Same rule as |conductor-sidebar.width|.
 
 chat.slash_completion                      *conductor-chat.slash_completion*
     Type: `boolean`, default: `true`
@@ -417,7 +425,7 @@ keymaps                                                  *conductor-keymaps*
           resume = 'gr',       -- resume in a terminal
           attach = 'ga',       -- attach as a managed (headless RPC) instance
           open_raw = 'go',     -- open the raw log file
-          toggle_cwd = 'gc',   -- toggle cwd-only / all-projects filter
+          toggle_cwd = 'gf',   -- toggle the folder filter
           refresh = 'gR',      -- refresh the session list
           new = 'gn',          -- create a new session
           search = 'g/',       -- grep search across all sessions
@@ -431,13 +439,13 @@ keymaps                                                  *conductor-keymaps*
         },
         sidebar = {
           open_chat = '<CR>',  -- open the chat buffer for the instance
-          prompt = 'p',        -- send a prompt without opening the chat
-          new = 'n',           -- spawn a new instance
-          cancel = 'c',        -- cancel the agent's running turn
-          kill = 'x',          -- kill / remove the instance
-          resume = 'r',        -- resume in a terminal (stops the headless agent)
-          review = 'd',        -- review changes in diffview
-          edit_changes = 'e',  -- open folder in a new tab, changes in quickfix
+          prompt = 'gp',       -- send a prompt without opening the chat
+          new = 'gn',          -- spawn a new instance
+          cancel = 'gc',       -- cancel the agent's running turn
+          kill = 'gx',         -- kill / remove the instance
+          resume = 'gr',       -- resume in a terminal (stops the headless agent)
+          review = 'gd',       -- review changes in diffview
+          edit_changes = 'ge', -- open folder in a new tab, changes in quickfix
           close = 'q',         -- close the sidebar
         },
         chat = {

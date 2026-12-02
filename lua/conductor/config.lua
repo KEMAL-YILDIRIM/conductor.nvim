@@ -22,7 +22,7 @@ local defaults = {
   },
   sidebar = {
     ---Sidebar width: a fraction of the editor width (0 < width < 1, e.g. 0.2
-    ---= 20%, at least 24 columns, kept on resize) or a column count (>= 1).
+    ---= 20%, at least 25 columns, kept on resize) or a column count (>= 1).
     width = 0.2,
     ---Remember the live sessions list across Neovim restarts. Restored
     ---sessions start stopped (idle); the first prompt restarts the agent. A
@@ -30,8 +30,9 @@ local defaults = {
     persist = true,
   },
   browser = {
-    ---Session-list panel width in columns.
-    width = 60,
+    ---Session-list panel width: a fraction of the editor width (0 < width < 1,
+    ---e.g. 0.2 = 20%, at least 25 columns, kept on resize) or a column count.
+    width = 0.2,
   },
   notifications = {
     ---Alert (via `vim.notify`) when a session needs attention and mark it
@@ -102,7 +103,7 @@ local defaults = {
       resume = 'gr', ---Resume the session in a terminal.
       attach = 'ga', ---Attach as a managed (headless RPC) instance.
       open_raw = 'go', ---Open the raw log file.
-      toggle_cwd = 'gc', ---Toggle cwd-only / all-projects filter.
+      toggle_cwd = 'gf', ---Toggle the folder filter: current folder only / all projects.
       refresh = 'gR', ---Refresh the session list.
       new = 'gn', ---Create a new session.
       search = 'g/', ---Grep search across all sessions' conversation text.
@@ -120,13 +121,13 @@ local defaults = {
     sidebar = {
       open_chat = '<CR>', ---Open the chat buffer for the instance under the cursor.
       enter = false, ---Enter the session under the cursor (same as open_chat). Unmapped by default so `l` keeps its cursor motion.
-      prompt = 'p', ---Send a prompt without opening the chat.
-      new = 'n', ---Create a new session.
-      cancel = 'c', ---Cancel the agent's running turn (the light turns orange while cancelling, dimmed once cancelled).
-      kill = 'x', ---Kill / remove the instance.
-      resume = 'r', ---Resume the session in a terminal (stops the headless agent; the row stays as a stopped instance).
-      review = 'd', ---Review the session's changes in diffview (needs diffview.nvim).
-      edit_changes = 'e', ---Open the session's folder in a new tab, changed files in the quickfix list.
+      prompt = 'gp', ---Send a prompt without opening the chat.
+      new = 'gn', ---Create a new session.
+      cancel = 'gc', ---Cancel the agent's running turn (the light turns orange while cancelling, dimmed once cancelled).
+      kill = 'gx', ---Kill / remove the instance.
+      resume = 'gr', ---Resume the session in a terminal (stops the headless agent; the row stays as a stopped instance).
+      review = 'gd', ---Review the session's changes in diffview (needs diffview.nvim).
+      edit_changes = 'ge', ---Open the session's folder in a new tab, changed files in the quickfix list.
       details = 'K', ---Session details float: status, process, todo, changes, file path, folder, full first prompt (press again to focus it).
       next_session = 'j', ---Jump to the next session row.
       prev_session = 'k', ---Jump to the previous session row.
@@ -189,6 +190,24 @@ function M.setup(opts)
   if #deprecated > 0 then
     vim.notify('conductor: ' .. table.concat(deprecated, '; '), vim.log.levels.WARN)
   end
+end
+
+---Smallest width, in columns, of the browser list and the sidebar.
+M.MIN_PANEL_WIDTH = 25
+
+---Resolve a panel width option to columns. A fraction (0 < width < 1) is a
+---share of the editor width, at least `MIN_PANEL_WIDTH` columns; a value >= 1
+---is a column count. Anything else falls back to 20% of the editor.
+---@param configured any `browser.width` or `sidebar.width`
+---@return integer
+function M.panel_width(configured)
+  if type(configured) ~= 'number' or configured <= 0 then
+    configured = 0.2
+  end
+  if configured < 1 then
+    return math.max(M.MIN_PANEL_WIDTH, math.floor(vim.o.columns * configured))
+  end
+  return math.floor(configured)
 end
 
 ---Set a buffer-local conductor keymap for `context.action`, honoring user

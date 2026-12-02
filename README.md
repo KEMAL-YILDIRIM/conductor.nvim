@@ -66,7 +66,7 @@ the right.
 | `gr` | Resume the session in a terminal |
 | `ga` | Attach as a managed instance (headless RPC + chat) |
 | `go` | Open the raw session `.jsonl` |
-| `gc` | Toggle cwd-only / all-projects filter |
+| `gf` | Toggle the folder filter: current folder only / all projects |
 | `gn` | Create a new session (prompts for name + editable location) |
 | `g/` | Live grep across all sessions — type to filter, `<CR>` jumps to the match |
 | `gR` | Refresh the session list |
@@ -106,10 +106,15 @@ In the sidebar (`:Conductor panel`):
 | Key | Action |
 |---|---|
 | `<CR>` | Open the chat buffer for the instance under the cursor |
-| `p` | Send a prompt without opening the chat |
-| `n` | Spawn a new instance |
-| `c` | Cancel the agent's running turn (orange light while cancelling, gray once cancelled) |
-| `x` | Kill instance and remove it |
+| `gp` | Send a prompt without opening the chat |
+| `gn` | Spawn a new instance |
+| `gc` | Cancel the agent's running turn (orange light while cancelling, gray once cancelled) |
+| `gx` | Kill instance and remove it |
+| `gr` | Resume the session in a terminal (stops the headless agent) |
+| `gd` | Review the session's changes in diffview (needs diffview.nvim) |
+| `ge` | Open the session's folder in a new tab, changed files in the quickfix list |
+| `K` | Session details float (press again to focus it) |
+| `j` / `k` | Jump to the next / previous session |
 | `u` | Jump to the next unread session |
 | `g?` | Toggle the keybinding cheatsheet |
 | `q` | Close sidebar |
@@ -214,10 +219,10 @@ require('conductor').setup {
     preview_max_lines_per_entry = 20,
   },
   sidebar = {
-    width = 0.2, -- fraction of the editor width (min 24 columns), or a column count
+    width = 0.2, -- fraction of the editor width (min 25 columns), or a column count
   },
   browser = {
-    width = 44, -- session-list panel width
+    width = 0.2, -- session-list panel: same rule as the sidebar
   },
   notifications = {
     enabled = true,
@@ -264,7 +269,7 @@ require('conductor').setup {
       resume = 'gr',   -- resume in a terminal
       attach = 'ga',   -- attach as a managed (headless RPC) instance
       open_raw = 'go', -- open the raw log file
-      toggle_cwd = 'gc', -- toggle cwd-only / all-projects filter
+      toggle_cwd = 'gf', -- toggle the folder filter: current folder / all projects
       refresh = 'gR',
       new = 'gn',
       close = 'q',
@@ -273,9 +278,9 @@ require('conductor').setup {
       toggle_tool = '<CR>', next_tool = ']t', prev_tool = '[t', close = 'q',
     },
     sidebar = {
-      open_chat = '<CR>', prompt = 'p', new = 'n', cancel = 'c', kill = 'x', close = 'q',
-      resume = 'r', -- resume in a terminal (stops the headless agent)
-      review = 'd', edit_changes = 'e', details = 'K', -- K: status, todo, changes, paths, full first prompt
+      open_chat = '<CR>', prompt = 'gp', new = 'gn', cancel = 'gc', kill = 'gx', close = 'q',
+      resume = 'gr', -- resume in a terminal (stops the headless agent)
+      review = 'gd', edit_changes = 'ge', details = 'K', -- K: status, todo, changes, paths, full first prompt
       next_unread = 'u', -- jump to the next unread session
     },
     chat = {

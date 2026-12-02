@@ -22,6 +22,7 @@ local state = {
   list_win = nil, ---@type integer|nil
   content_buf = nil, ---@type integer|nil
   content_win = nil, ---@type integer|nil
+  resize_autocmd_id = nil, ---@type integer|nil
   sessions = {}, ---@type ConductorSession[]
   adapter = nil, ---@type ConductorAdapter|nil
   cwd_filter = nil, ---@type string|nil nil = all projects
@@ -167,6 +168,13 @@ end
 
 local function buf_valid(buffer)
   return buffer ~= nil and vim.api.nvim_buf_is_valid(buffer)
+end
+
+---List panel width in columns (see `config.panel_width`).
+---@return integer
+local function resolve_width()
+  local config = require 'conductor.config'
+  return config.panel_width(config.options.browser.width)
 end
 
 --- Session list (left panel) ------------------------------------------------
@@ -439,7 +447,7 @@ end
 ---scanning hundreds of session files never blocks the UI. Shows a "loading…"
 ---placeholder immediately; the list panel updates in place once the
 ---threadpool result lands. Guarded by `list_generation` so a stale response
----from an earlier refresh (e.g. rapid gc/gR presses) can't clobber a newer one.
+---from an earlier refresh (e.g. rapid gf/gR presses) can't clobber a newer one.
 ---@param on_done fun()|nil called after the list panel is (re)rendered with fresh data
 local function refresh_sessions(on_done)
   state.list_generation = state.list_generation + 1
@@ -1306,7 +1314,7 @@ local function setup_list_keymaps()
   config.map('browser_list', 'toggle_cwd', 'n', function()
     state.cwd_filter = state.cwd_filter == nil and vim.fn.getcwd() or nil
     refresh_sessions()
-  end, vim.tbl_extend('force', options, { desc = 'Conductor: toggle cwd/all filter' }))
+  end, vim.tbl_extend('force', options, { desc = 'Conductor: toggle folder filter (current folder / all projects)' }))
 
   config.map('browser_list', 'refresh', 'n', refresh_sessions, vim.tbl_extend('force', options, { desc = 'Conductor: refresh sessions' }))
 
@@ -1374,7 +1382,7 @@ function M.open(opts)
   -- Dedicated tab: never split or resize the user's working tab. The blank
   -- scratch window `:tabnew` leaves on the right becomes the content pane
   -- (ensure_content_win adopts the window to the right of the list).
-  local width = require('conductor.config').options.browser.width
+  local width = resolve_width()
   state.content_win = nil
   require('conductor.tabs').open_dedicated()
   vim.cmd(('topleft %dvsplit'):format(width))
@@ -1385,6 +1393,14 @@ function M.open(opts)
   vim.wo[state.list_win].signcolumn = 'no'
   vim.wo[state.list_win].winfixwidth = true
   vim.wo[state.list_win].wrap = false
+  -- Keep a fractional width proportional when the editor is resized.
+  if not state.resize_autocmd_id then
+    state.resize_autocmd_id = vim.api.nvim_create_autocmd('VimResized', {
+      callback = function()
+        M.apply_width()
+      end,
+    })
+  end
   -- The selected row is painted by a high-priority extmark (highlight_cursor_line)
   -- instead of the built-in 'cursorline', which loses the priority tie against
   -- the zebra stripes' line_hl_group and vanishes on striped rows.
@@ -1439,6 +1455,13 @@ function M.reveal(session, query)
     vim.defer_fn(do_reveal, 120)
   else
     do_reveal()
+  end
+end
+
+---Resize the list panel to its configured width (no-op when closed).
+function M.apply_width()
+  if win_valid(state.list_win) then
+    vim.api.nvim_win_set_width(state.list_win, resolve_width())
   end
 end
 

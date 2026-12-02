@@ -73,6 +73,17 @@ vim.o.columns = 250
 vim.api.nvim_exec_autocmds('VimResized', {})
 check(vim.api.nvim_win_get_width(sidebar_win) == 50, 'sidebar follows an editor resize (50 of 250)')
 
+-- Browser and sidebar share one width rule: 20%, at least 25 columns.
+local config = require 'conductor.config'
+check(config.options.browser.width == config.options.sidebar.width, 'browser and sidebar default to the same width')
+check(config.panel_width(config.options.browser.width) == 50, 'browser width is 20% (50 of 250)')
+local saved_columns = vim.o.columns
+vim.o.columns = 100
+check(config.panel_width(0.2) == 25, 'narrow editor: width stops at the 25-column minimum')
+vim.o.columns = saved_columns
+check(config.panel_width(30) == 30, 'a whole number is a column count')
+check(config.panel_width(nil) == 50, 'an invalid width falls back to 20%')
+
 -- The session shown in the chat is highlighted on the sidebar.
 local function active_rows()
   local buffer = vim.fn.bufnr 'conductor://sessions'

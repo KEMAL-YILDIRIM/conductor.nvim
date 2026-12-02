@@ -41,7 +41,7 @@ local config = require 'conductor.config'
 
 reset_messages()
 config.setup { sidebar = { persist = false } }
-check(config.options.keymaps.sidebar.cancel == 'c', 'default: sidebar cancel is c')
+check(config.options.keymaps.sidebar.cancel == 'gc', 'default: sidebar cancel is gc')
 check(config.options.keymaps.chat.cancel == '<C-c>' and config.options.keymaps.input.cancel == '<C-c>', 'default: chat and input cancel are <C-c>')
 check(config.options.keymaps.sidebar.stop == nil, 'default: no sidebar stop option')
 check(#messages == 0, 'default: no warning')

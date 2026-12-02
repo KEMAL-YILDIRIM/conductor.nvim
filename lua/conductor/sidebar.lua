@@ -146,18 +146,11 @@ function M.is_window(window)
   return window ~= nil and window == state.winid and window_valid()
 end
 
----Sidebar width in columns. `sidebar.width` is either a fraction of the
----editor width (0 < width < 1, at least 24 columns) or a column count.
+---Sidebar width in columns (see `config.panel_width`).
 ---@return integer
 local function resolve_width()
-  local configured = require('conductor.config').options.sidebar.width
-  if type(configured) ~= 'number' or configured <= 0 then
-    return 36
-  end
-  if configured < 1 then
-    return math.max(24, math.floor(vim.o.columns * configured))
-  end
-  return math.floor(configured)
+  local config = require 'conductor.config'
+  return config.panel_width(config.options.sidebar.width)
 end
 
 ---Resize the sidebar window to its configured width (no-op when closed).

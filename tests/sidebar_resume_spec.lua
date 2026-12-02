@@ -109,8 +109,8 @@ local function press_resume_on(text)
   assert(line, 'no sidebar row for ' .. text)
   vim.api.nvim_set_current_win(sidebar_win)
   vim.api.nvim_win_set_cursor(sidebar_win, { line, 0 })
-  local mapping = vim.fn.maparg('r', 'n', false, true)
-  assert(mapping.callback, 'r is not mapped in the sidebar')
+  local mapping = vim.fn.maparg('gr', 'n', false, true)
+  assert(mapping.callback, 'gr is not mapped in the sidebar')
   mapping.callback()
 end
 

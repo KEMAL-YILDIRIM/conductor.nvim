@@ -91,7 +91,7 @@ the browser and jumps/scrolls to the line.
 - `sidebar.lua` — live sessions sidebar. Rows show only the color-coded
   status light (`ConductorLed*` groups) and the name (full width, `…` only
   when too long). Width: `sidebar.width` is a fraction of the editor width
-  (default `0.2`, min 24 columns) or a column count, via `resolve_width()` /
+  (default `0.2`, min 25 columns) or a column count, via `config.panel_width()` /
   `M.apply_width()`, re-applied on `VimResized`. `K` opens a details float
   beside the row (status, pid for terminal sessions, todo progress, changed
   files, full session file path, folder, full first prompt from
@@ -100,8 +100,9 @@ the browser and jumps/scrolls to the line.
   background-only `ConductorSidebarActive` line highlight plus
   `ConductorSidebarActiveName` on the name; status-light extmarks use
   priority 4200 so their colour always wins. `M.reveal()` moves the sidebar
-  cursor to that row without focusing it. `d`/`e` review/edit the session's
-  changes (`review.lua`), `l`/`<CR>` enter the chat, `j`/`k` jump between
+  cursor to that row without focusing it. Actions are `g`-prefixed like the
+  browser's (`gp` prompt, `gn` new, `gc` cancel, `gx` kill, `gr` resume);
+  `gd`/`ge` review/edit the session's changes (`review.lua`), `<CR>` enters the chat, `j`/`k` jump between
   session rows; the cursor is pinned to its session across re-renders.
   Push-updated via the `User ConductorUpdate` autocmd; external sessions are
   polled every 2 s while open.
@@ -150,8 +151,9 @@ the browser and jumps/scrolls to the line.
   `pi-extension/conductor-presence.ts` extension.
 
 ### Config
-- `config.lua` — defaults + `setup()`. Notable: `browser.width` (60 cols),
-  `sidebar.width` (`0.2` = 20% of the editor, or a column count),
+- `config.lua` — defaults + `setup()`. Notable: `browser.width` and
+  `sidebar.width` (both `0.2` = 20% of the editor, min 25 columns, or a
+  column count; resolved by the shared `panel_width()`),
   terminal backend options, `chat.slash_completion`.
 
 ## Data Flow
