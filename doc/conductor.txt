@@ -192,7 +192,7 @@ Log window mappings:                                      *conductor-chat-keys*
     <CR>        Expand/collapse the tool call under (or above) the cursor
     ]t          Jump to the next tool call
     [t          Jump to the previous tool call
-    <C-c>       Abort the running agent
+    <C-c>       Cancel the agent's running turn
     q           Close the chat view
 
 Input bar mappings:                                      *conductor-input-keys*
@@ -200,7 +200,7 @@ Input bar mappings:                                      *conductor-input-keys*
     <CR>        Send the prompt / run the command (normal or insert mode).
                 With a completion menu open, accepts the selected item.
     <S-CR>      Insert a newline (insert mode)
-    <C-c>       Abort the running agent (normal mode; in insert mode it
+    <C-c>       Cancel the agent's running turn (normal mode; in insert mode it
                 keeps its native meaning and leaves insert mode)
     <C-k>       Focus the log window
     <C-x><C-o>  Complete `/` commands manually
@@ -433,7 +433,7 @@ keymaps                                                  *conductor-keymaps*
           open_chat = '<CR>',  -- open the chat buffer for the instance
           prompt = 'p',        -- send a prompt without opening the chat
           new = 'n',           -- spawn a new instance
-          stop = 's',          -- stop the running agent
+          cancel = 'c',        -- cancel the agent's running turn
           kill = 'x',          -- kill / remove the instance
           resume = 'r',        -- resume in a terminal (stops the headless agent)
           review = 'd',        -- review changes in diffview
@@ -445,14 +445,14 @@ keymaps                                                  *conductor-keymaps*
           toggle_tool = '<CR>', -- toggle tool-call output under the cursor
           next_tool = ']t',    -- jump to the next tool call
           prev_tool = '[t',    -- jump to the previous tool call
-          abort = '<C-c>',     -- abort the running agent
+          cancel = '<C-c>',    -- cancel the agent's running turn
           close = 'q',         -- close the chat view
         },
         input = {
           send = '<CR>',       -- send the prompt / run a command
           newline = '<S-CR>',  -- insert a literal newline (insert mode)
           focus_log = '<C-k>', -- focus the log window
-          abort = '<C-c>',     -- abort the running agent
+          cancel = '<C-c>',    -- cancel the agent's running turn
           close = 'q',         -- close the chat view (normal mode)
         },
         help = {

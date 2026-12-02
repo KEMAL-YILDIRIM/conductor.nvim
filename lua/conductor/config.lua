@@ -122,7 +122,7 @@ local defaults = {
       enter = false, ---Enter the session under the cursor (same as open_chat). Unmapped by default so `l` keeps its cursor motion.
       prompt = 'p', ---Send a prompt without opening the chat.
       new = 'n', ---Create a new session.
-      stop = 's', ---Stop the running agent.
+      cancel = 'c', ---Cancel the agent's running turn (the light turns orange while cancelling, dimmed once cancelled).
       kill = 'x', ---Kill / remove the instance.
       resume = 'r', ---Resume the session in a terminal (stops the headless agent; the row stays as a stopped instance).
       review = 'd', ---Review the session's changes in diffview (needs diffview.nvim).
@@ -139,7 +139,7 @@ local defaults = {
       toggle_tool = '<CR>', ---Toggle tool-call output under the cursor.
       next_tool = ']t', ---Jump to the next tool call.
       prev_tool = '[t', ---Jump to the previous tool call.
-      abort = '<C-c>', ---Abort the running agent.
+      cancel = '<C-c>', ---Cancel the agent's running turn.
       close = 'q', ---Close the chat view.
       focus_sidebar = false, ---Jump back to the live sessions pane, reopening it if closed. Unmapped by default so `h` keeps its cursor motion; use your window navigation keys.
     },
@@ -148,7 +148,7 @@ local defaults = {
       send = '<CR>', ---Send the prompt.
       newline = '<S-CR>', ---Insert a literal newline (insert mode).
       focus_log = '<C-k>', ---Focus the log window.
-      abort = '<C-c>', ---Abort the running agent (normal mode).
+      cancel = '<C-c>', ---Cancel the agent's running turn (normal mode).
       close = 'q', ---Close the chat view (normal mode).
     },
     ---Keybinding cheatsheet, attached to every conductor buffer.
@@ -160,9 +160,35 @@ local defaults = {
 
 M.options = vim.deepcopy(defaults)
 
+---Renamed keymap options: `{ context, old name, new name }`. A user value
+---under the old name is copied to the new one (unless the new one is set
+---too) and reported once, so existing configs keep working.
+local renamed_keymaps = {
+  { 'sidebar', 'stop', 'cancel' },
+  { 'chat', 'abort', 'cancel' },
+  { 'input', 'abort', 'cancel' },
+}
+
 ---@param opts table|nil
 function M.setup(opts)
-  M.options = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts or {})
+  opts = opts or {}
+  M.options = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts)
+  local user_keymaps = type(opts.keymaps) == 'table' and opts.keymaps or {}
+  local deprecated = {}
+  for _, rename in ipairs(renamed_keymaps) do
+    local context, old_name, new_name = rename[1], rename[2], rename[3]
+    local user_group = user_keymaps[context]
+    if type(user_group) == 'table' and user_group[old_name] ~= nil then
+      if user_group[new_name] == nil then
+        M.options.keymaps[context][new_name] = user_group[old_name]
+      end
+      M.options.keymaps[context][old_name] = nil
+      deprecated[#deprecated + 1] = ('keymaps.%s.%s is renamed to keymaps.%s.%s'):format(context, old_name, context, new_name)
+    end
+  end
+  if #deprecated > 0 then
+    vim.notify('conductor: ' .. table.concat(deprecated, '; '), vim.log.levels.WARN)
+  end
 end
 
 ---Set a buffer-local conductor keymap for `context.action`, honoring user

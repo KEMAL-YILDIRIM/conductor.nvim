@@ -5,6 +5,8 @@
 ---  starting     process spawned, no agent activity yet
 ---  idle         waiting for a prompt (fresh instance)
 ---  streaming    agent is working
+---  cancelling   cancel requested, waiting for the agent to end its turn
+---  cancelled    the last turn was cancelled by the user
 ---  needs_input  blocking ui_request pending, OR agent finished a turn
 ---  error        last turn ended with an error notification
 ---  exited       process terminated
@@ -16,7 +18,7 @@ local M = {}
 ---@field adapter string
 ---@field cwd string|nil
 ---@field session_path string|nil
----@field status 'starting'|'idle'|'streaming'|'needs_input'|'error'|'exited'
+---@field status 'starting'|'idle'|'streaming'|'cancelling'|'cancelled'|'needs_input'|'error'|'exited'
 ---@field handle ConductorInstanceHandle|nil
 ---@field pending_ui table|nil the blocking extension_ui_request, if any
 ---@field log ConductorChatEntry[] accumulated conversation (for the chat buffer)
@@ -98,7 +100,11 @@ local function on_event(instance, event)
       instance.log[#instance.log + 1] = { role = 'assistant', text = instance.partial }
       instance.partial = ''
     end
-    if not instance.pending_ui then
+    if instance.status == 'cancelling' then
+      -- A turn cancelled by the user: show it in the transcript, no alert.
+      instance.log[#instance.log + 1] = { role = 'system', text = '[cancelled]', local_note = true }
+      set_status(instance, 'cancelled')
+    elseif not instance.pending_ui then
       if instance.status == 'error' then
         -- The error was already announced; just mark the turn finished.
         set_status(instance, 'needs_input')
@@ -641,7 +647,7 @@ function M.load_history(instance, opts)
     if force then
       -- Skip if a new turn started or events arrived during the parse; the
       -- next agent_end resyncs again.
-      if instance.log ~= log_before or #instance.log ~= length_before or instance.partial ~= '' or instance.status == 'streaming' then
+      if instance.log ~= log_before or #instance.log ~= length_before or instance.partial ~= '' or M.is_working(instance) then
         return
       end
       instance.log = merge_local_notes(log_before, entries)
@@ -726,8 +732,12 @@ function M.follow_session(instance)
       instance.name = state.sessionName
       instance.name_explicit = true
     end
-    if instance.status == 'streaming' and state.isStreaming ~= true then
-      set_status(instance, 'idle')
+    if state.isStreaming ~= true then
+      if instance.status == 'streaming' then
+        set_status(instance, 'idle')
+      elseif instance.status == 'cancelling' then
+        set_status(instance, 'cancelled')
+      end
     end
     broadcast()
     M.refresh_info(instance)
@@ -778,16 +788,39 @@ function M.prompt(instance, text)
   if not instance.handle.echoes_user_messages then
     instance.log[#instance.log + 1] = { role = 'user', text = text }
   end
-  instance.handle.prompt(text, { streaming = instance.status == 'streaming' })
+  instance.handle.prompt(text, { streaming = instance.status == 'streaming' or instance.status == 'cancelling' })
   set_status(instance, 'streaming')
   require('conductor.chatlog').refresh(instance)
 end
 
+---Milliseconds to wait for the agent to confirm a cancel before warning.
+M.cancel_timeout_ms = 10000
+
+---Whether the agent is busy with a turn (starting, streaming or cancelling).
+---@param instance ConductorInstance
+---@return boolean
+function M.is_working(instance)
+  return instance.status == 'streaming' or instance.status == 'starting' or instance.status == 'cancelling'
+end
+
+---Cancel the running turn. A busy instance shows `cancelling` until the
+---agent's `agent_end` turns it into `cancelled`; if that does not arrive in
+---time the user is told how to kill the process instead.
 ---@param instance ConductorInstance
 function M.abort(instance)
-  if instance.handle then
-    instance.handle.abort()
+  local handle = instance.handle
+  if not handle then
+    return
   end
+  if instance.status == 'streaming' or instance.status == 'starting' then
+    set_status(instance, 'cancelling')
+    vim.defer_fn(function()
+      if instance.handle == handle and instance.status == 'cancelling' then
+        vim.notify(('[%s] the agent did not cancel; kill it from the sidebar'):format(instance.name), vim.log.levels.WARN)
+      end
+    end, M.cancel_timeout_ms)
+  end
+  handle.abort()
 end
 
 ---Kill the process but keep the instance as a stopped row (like a restored

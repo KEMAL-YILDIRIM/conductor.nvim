@@ -44,6 +44,8 @@ local status_led_groups = {
   starting = 'ConductorLedStarting',
   idle = 'ConductorLedIdle',
   streaming = 'ConductorLedRunning',
+  cancelling = 'ConductorLedCancelling',
+  cancelled = 'ConductorLedCancelled',
   needs_input = 'ConductorLedWaiting',
   error = 'ConductorLedError',
   exited = 'ConductorLedExited',
@@ -83,6 +85,9 @@ local function ensure_highlights()
   define('ConductorLedBlocked', { link = 'ConductorLedDone' })
   define('ConductorLedWaiting', { link = 'ConductorLedExited' })
   define('ConductorLedIdle', { link = 'ConductorLedWaiting' })
+  -- orange while a cancel is in flight; gray once the turn was cancelled.
+  define('ConductorLedCancelling', { fg = '#e5a04b' })
+  define('ConductorLedCancelled', { link = 'ConductorLedExited' })
   define('ConductorSidebarUnread', { bold = true })
   define('ConductorSidebarSection', { link = 'Title' })
 
@@ -713,12 +718,12 @@ local function setup_keymaps()
     end)
   end, vim.tbl_extend('force', options, { desc = 'Conductor: new session' }))
 
-  config.map('sidebar', 'stop', 'n', function()
+  config.map('sidebar', 'cancel', 'n', function()
     local instance = instance_at_cursor()
     if instance then
       require('conductor.supervisor').abort(instance)
     end
-  end, vim.tbl_extend('force', options, { desc = 'Conductor: stop agent' }))
+  end, vim.tbl_extend('force', options, { desc = 'Conductor: cancel turn' }))
 
   config.map('sidebar', 'kill', 'n', function()
     local instance = instance_at_cursor()
@@ -765,7 +770,7 @@ local function setup_keymaps()
       supervisor.stop(instance)
       require('conductor').resume { adapter = instance.adapter, path = instance.session_path, cwd = instance.cwd, name = instance.name }
     end
-    if instance.status == 'streaming' or instance.status == 'starting' then
+    if require('conductor.supervisor').is_working(instance) then
       vim.ui.select({ 'Yes', 'No' }, { prompt = 'The agent is working; stop it and open the session in a terminal?' }, function(choice)
         if choice == 'Yes' then
           hand_over()

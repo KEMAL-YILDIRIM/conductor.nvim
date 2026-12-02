@@ -108,7 +108,7 @@ In the sidebar (`:Conductor panel`):
 | `<CR>` | Open the chat buffer for the instance under the cursor |
 | `p` | Send a prompt without opening the chat |
 | `n` | Spawn a new instance |
-| `s` | Stop (abort) the running agent |
+| `c` | Cancel the agent's running turn (orange light while cancelling, gray once cancelled) |
 | `x` | Kill instance and remove it |
 | `u` | Jump to the next unread session |
 | `g?` | Toggle the keybinding cheatsheet |
@@ -116,7 +116,7 @@ In the sidebar (`:Conductor panel`):
 
 Status icons: running · needs input (agent finished or asked a question) · idle · error · exited. When an agent extension asks a question (select/confirm/input), conductor surfaces it via `vim.ui.select`/`vim.ui.input` and marks the instance *needs input*.
 
-**Notifications and unread sessions.** When a session finishes a turn, waits for a dialog answer, or stops with an error while its chat is not on screen (or Neovim is unfocused), conductor raises a `vim.notify` alert (works with nvim-notify, snacks, noice) and marks the session *unread*: its name turns bold and its light turns bright yellow (`ConductorLedDone`; a pending dialog uses `ConductorLedBlocked` and the label *needs answer*). Status lights: green running, red error, blue starting, gray exited; yellow means the session waits for you (idle, finished, or a dialog), bright while unread and dimmed (`ConductorLedWaiting` / `ConductorLedIdle`) once seen. Showing its chat marks it read; `u` jumps to the next unread session. Terminal sessions alert when they go from running to waiting (seen by the 2-second presence poll). Configure under `notifications`; `notifications.system` is a hook for operating-system notifications.
+**Notifications and unread sessions.** When a session finishes a turn, waits for a dialog answer, or stops with an error while its chat is not on screen (or Neovim is unfocused), conductor raises a `vim.notify` alert (works with nvim-notify, snacks, noice) and marks the session *unread*: its name turns bold and its light turns bright yellow (`ConductorLedDone`; a pending dialog uses `ConductorLedBlocked` and the label *needs answer*). Status lights: green running, orange cancelling, red error, blue starting, gray exited or cancelled; yellow means the session waits for you (idle, finished, or a dialog), bright while unread and dimmed (`ConductorLedWaiting` / `ConductorLedIdle`) once seen. Showing its chat marks it read; `u` jumps to the next unread session. Terminal sessions alert when they go from running to waiting (seen by the 2-second presence poll). Configure under `notifications`; `notifications.system` is a hook for operating-system notifications.
 
 ### External sessions (pi running in a terminal)
 
@@ -155,7 +155,7 @@ Input bar:
 |---|---|
 | `<CR>` | Send prompt / run command (normal or insert mode); accepts the item when a completion menu is open |
 | `<S-CR>` | Insert newline |
-| `<C-c>` | Stop (abort) the running agent (normal mode; in insert mode it just leaves insert mode) |
+| `<C-c>` | Cancel the agent's running turn (normal mode; in insert mode it just leaves insert mode) |
 | `<C-k>` | Focus the log window |
 | `<C-x><C-o>` | Complete `/` commands manually |
 | `g?` | Toggle the keybinding cheatsheet |
@@ -191,7 +191,7 @@ pi only runs its built-in commands in its terminal interface, so conductor check
 
 - Unknown `/words` are refused with a warning and the text stays in the input bar.
 - Terminal-only commands (`/settings`, `/login`, `/tree`, `/resume`, `/reload`, `/quit`, …) are refused instead of being sent to the model.
-- `/model`, `/compact`, `/new`, `/fork` and `/clone` are refused while the agent is replying — stop it first with `<C-c>`.
+- `/model`, `/compact`, `/new`, `/fork` and `/clone` are refused while the agent is replying — cancel the turn first with `<C-c>`.
 
 **Completion.** Typing `/` at the start of the input bar opens a command menu (built-ins plus pi's skills, templates and extension commands). The input bar has its own filetype, `conductor_input` (markdown highlighting is kept). If [blink.cmp](https://github.com/saghen/blink.cmp) is installed, conductor registers a `conductor` source at runtime and limits that filetype to it, so no blink config change is needed and path/buffer suggestions don't appear on `/`. Without blink, Neovim's built-in popup is used. Set `chat.slash_completion = false` to disable the automatic menu.
 
@@ -273,17 +273,17 @@ require('conductor').setup {
       toggle_tool = '<CR>', next_tool = ']t', prev_tool = '[t', close = 'q',
     },
     sidebar = {
-      open_chat = '<CR>', prompt = 'p', new = 'n', stop = 's', kill = 'x', close = 'q',
+      open_chat = '<CR>', prompt = 'p', new = 'n', cancel = 'c', kill = 'x', close = 'q',
       resume = 'r', -- resume in a terminal (stops the headless agent)
       review = 'd', edit_changes = 'e', details = 'K', -- K: status, todo, changes, paths, full first prompt
       next_unread = 'u', -- jump to the next unread session
     },
     chat = {
       focus_input = 'i', toggle_tool = '<CR>', next_tool = ']t', prev_tool = '[t',
-      abort = '<C-c>', close = 'q',
+      cancel = '<C-c>', close = 'q',
     },
     input = {
-      send = '<CR>', newline = '<S-CR>', focus_log = '<C-k>', abort = '<C-c>', close = 'q',
+      send = '<CR>', newline = '<S-CR>', focus_log = '<C-k>', cancel = '<C-c>', close = 'q',
     },
     help = {
       toggle = 'g?', -- toggle the keybinding cheatsheet (attached to every buffer)
