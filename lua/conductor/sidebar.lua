@@ -774,6 +774,11 @@ local function setup_keymaps()
       vim.notify('conductor: this session has no session file to resume yet', vim.log.levels.WARN)
       return
     end
+    -- A watched session (e.g. a subagent) belongs to the process driving it.
+    if instance.watch_only then
+      vim.notify('conductor: this is a read-only view of a session another pi process drives (e.g. a subagent)', vim.log.levels.INFO)
+      return
+    end
     -- Already owned by a terminal pi: attached through the bridge, shown
     -- read-only, or found live on disk.
     local live = require('conductor.external').find_live(instance.session_path)

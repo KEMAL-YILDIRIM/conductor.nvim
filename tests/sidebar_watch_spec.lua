@@ -57,13 +57,8 @@ external.list_cached = function()
   return externals
 end
 external.refresh_async = function() end
--- The RPC process driving the subagent file is alive.
-local live_lookups = {}
-external.find_live = function(path, opts)
-  live_lookups[#live_lookups + 1] = { path = path, include_rpc = opts and opts.include_rpc }
-  if opts and opts.include_rpc and path == subagent_path then
-    return { pid = 555, mode = 'rpc' }
-  end
+-- No terminal pi owns any of these files (RPC processes are never "live owners").
+external.find_live = function()
   return nil
 end
 require('conductor.review').cached_count = function()
@@ -143,7 +138,10 @@ rerender()
 press_enter_on 'implementer'
 local watched = supervisor.find_by_session(subagent_path)
 check(watched ~= nil, 'rpc row: an instance is opened for its session file')
-check(watched and watched.watch_only == true and watched.readonly == true and watched.handle == nil, 'rpc row: the instance is watch-only and read-only, with no process')
+check(
+  watched and watched.watch_only == true and watched.readonly == true and watched.handle == nil,
+  'rpc row: the instance is watch-only and read-only, with no process'
+)
 check(spawned == 0 and #attach_requests == 0, 'rpc row: no pi process is started or attached')
 local loaded = vim.wait(5000, function()
   return watched ~= nil and #watched.log >= 2
@@ -166,7 +164,43 @@ check(consumed == false, 'typing while the subagent runs: input refused')
 check(spawned == 0 and watched and watched.readonly == true, 'typing while the subagent runs: no second pi, still read-only')
 check(#notifications == 1 and notifications[1].message:find('parent agent', 1, true) ~= nil, 'typing while the subagent runs: points to the parent agent')
 
+-- After the subagent exits its view stays read-only: resuming would start a
+-- full pi without the subagent's tools, model and system prompt.
+externals = {}
+rerender()
+notifications = {}
+consumed = watched and supervisor.submit(watched, 'hello again')
+check(consumed == false and spawned == 0 and watched and watched.readonly == true, 'after the subagent exits: typing is still refused, no pi started')
+
+-- `gr` (resume in a terminal) on the watched row does nothing either.
+local resumed = {}
+require('conductor').resume = function(session)
+  resumed[#resumed + 1] = session
+end
+notifications = {}
+local watched_line
+for index, content in ipairs(vim.api.nvim_buf_get_lines(buffer, 0, -1, false)) do
+  if watched and content:find(watched.name, 1, true) then
+    watched_line = index
+  end
+end
+check(watched_line ~= nil, 'after the subagent exits: the view is listed as a managed row')
+if watched_line then
+  vim.api.nvim_set_current_win(sidebar_win)
+  vim.api.nvim_win_set_cursor(sidebar_win, { watched_line, 0 })
+  vim.fn.maparg('gr', 'n', false, true).callback()
+end
+check(
+  #resumed == 0 and #notifications == 1 and notifications[1].message:find('read-only view', 1, true) ~= nil,
+  'gr on the watched row: not resumed, explained'
+)
+
 -- Row without a session file: a warning instead of silence.
+externals = {
+  { pid = 556, name = 'sessionless', status = 'streaming', mode = 'rpc', cwd = folder },
+  { pid = 557, name = 'tui-session', status = 'idle', mode = 'tui', cwd = folder, session_file = folder .. '/terminal.jsonl' },
+}
+rerender()
 notifications = {}
 count_before = instance_count()
 press_enter_on 'sessionless'
