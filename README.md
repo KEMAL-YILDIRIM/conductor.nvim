@@ -106,7 +106,7 @@ In the sidebar (`:Conductor panel`):
 | Key | Action |
 |---|---|
 | `<CR>` | Open the chat buffer for the instance under the cursor |
-| `gp` | Send a prompt without opening the chat |
+| `gp` | Open the chat with the cursor in the prompt (attaches an external session first) |
 | `gn` | Spawn a new instance |
 | `gc` | Cancel the agent's running turn (orange light while cancelling, gray once cancelled) |
 | `gx` | Kill instance and remove it |
@@ -121,7 +121,7 @@ In the sidebar (`:Conductor panel`):
 
 Status icons: running · needs input (agent finished or asked a question) · idle · error · exited. When an agent extension asks a question (select/confirm/input), conductor surfaces it via `vim.ui.select`/`vim.ui.input` and marks the instance *needs input*.
 
-**Notifications and unread sessions.** When a session finishes a turn, waits for a dialog answer, or stops with an error while its chat is not on screen (or Neovim is unfocused), conductor raises a `vim.notify` alert (works with nvim-notify, snacks, noice) and marks the session *unread*: its name turns bold and its light turns bright yellow (`ConductorLedDone`; a pending dialog uses `ConductorLedBlocked` and the label *needs answer*). Status lights: green running, orange cancelling, red error, blue starting, gray exited or cancelled; yellow means the session waits for you (idle, finished, or a dialog), bright while unread and dimmed (`ConductorLedWaiting` / `ConductorLedIdle`) once seen. Showing its chat marks it read; `u` jumps to the next unread session. Terminal sessions alert when they go from running to waiting (seen by the 2-second presence poll). Configure under `notifications`; `notifications.system` is a hook for operating-system notifications.
+**Notifications and unread sessions.** When a session finishes a turn, waits for a dialog answer, or stops with an error while its chat is not on screen (or Neovim is unfocused), conductor raises a `vim.notify` alert (works with nvim-notify, snacks, noice) and marks the session *unread*: its name turns bold and its light turns bright yellow (`ConductorLedDone`; a pending dialog uses `ConductorLedBlocked` and the label *needs answer*). Status lights: green running, orange cancelling, red error, blue starting, gray exited or cancelled; bright yellow means an unread session waits for you (finished, or a dialog); brown (`ConductorLedWaiting` / `ConductorLedIdle`) means it is idle or waiting and already seen. Showing its chat marks it read; `u` jumps to the next unread session. Terminal sessions alert when they go from running to waiting (seen by the 2-second presence poll). Configure under `notifications`; `notifications.system` is a hook for operating-system notifications.
 
 ### External sessions (pi running in a terminal)
 

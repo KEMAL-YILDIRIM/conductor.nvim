@@ -18,7 +18,7 @@ planned). See `CODEBASE_MAP.md` for the component map.
   `nvim -u NONE -l tests/<name>_spec.lua` — `sidebar_width_details_spec`,
   `todo_progress_spec`, `review_spec`, `notify_spec`, `chat_view_spec`,
   `sidebar_resume_spec`, `cancel_indicator_spec`,
-  `user_header_highlight_spec`. Each exits
+  `user_header_highlight_spec`, `chat_cursor_restore_spec`. Each exits
   non-zero on failure.
 
 ## Architecture Notes

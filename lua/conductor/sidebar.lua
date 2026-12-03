@@ -76,14 +76,15 @@ local function ensure_highlights()
     vim.api.nvim_set_hl(0, name, spec)
   end
   -- green running, red error, bluish white starting; bright yellow = unread
-  -- and waiting for you (Done/Blocked); one gray for seen, idle and exited.
+  -- and waiting for you (Done/Blocked); brown once seen, waiting or idle;
+  -- gray for exited.
   define('ConductorLedRunning', { fg = '#8bcd5b' })
   define('ConductorLedError', { fg = '#e86671' })
   define('ConductorLedStarting', { fg = '#cfe2ff' })
   define('ConductorLedExited', { fg = '#5c6370' })
   define('ConductorLedDone', { fg = '#ffd75f' })
   define('ConductorLedBlocked', { link = 'ConductorLedDone' })
-  define('ConductorLedWaiting', { link = 'ConductorLedExited' })
+  define('ConductorLedWaiting', { fg = '#a0785a' })
   define('ConductorLedIdle', { link = 'ConductorLedWaiting' })
   -- orange while a cancel is in flight; gray once the turn was cancelled.
   define('ConductorLedCancelling', { fg = '#e5a04b' })
@@ -629,10 +630,21 @@ local function setup_keymaps()
   local config = require 'conductor.config'
   local options = { buffer = state.bufnr, nowait = true }
 
-  local function open_chat_at_cursor()
+  ---Open the chat for the session under the cursor, attaching an external
+  ---session first.
+  ---@param focus_prompt boolean|nil also focus the input bar in insert mode
+  local function open_chat_at_cursor(focus_prompt)
+    local chatlog = require 'conductor.chatlog'
+    local function show(instance)
+      if focus_prompt then
+        chatlog.input_prompt(instance)
+      else
+        chatlog.open(instance)
+      end
+    end
     local instance = instance_at_cursor()
     if instance then
-      require('conductor.chatlog').open(instance)
+      show(instance)
       return
     end
     -- External session: attach as a managed RPC instance so it becomes a live,
@@ -646,7 +658,7 @@ local function setup_keymaps()
       if existing then
         -- Revive an exited instance on its session file before showing it.
         supervisor.restart(existing, { quiet = true })
-        require('conductor.chatlog').open(existing)
+        show(existing)
         return
       end
       local attached, spawn_error = supervisor.spawn {
@@ -656,22 +668,22 @@ local function setup_keymaps()
         name = external.name,
       }
       if attached then
-        require('conductor.chatlog').open(attached)
+        show(attached)
       else
         vim.notify('conductor: ' .. (spawn_error or 'attach failed'), vim.log.levels.ERROR)
       end
     end
   end
 
-  config.map('sidebar', 'open_chat', 'n', open_chat_at_cursor, vim.tbl_extend('force', options, { desc = 'Conductor: open chat' }))
-  config.map('sidebar', 'enter', 'n', open_chat_at_cursor, vim.tbl_extend('force', options, { desc = 'Conductor: enter session' }))
+  local function open_chat()
+    open_chat_at_cursor(false)
+  end
+  config.map('sidebar', 'open_chat', 'n', open_chat, vim.tbl_extend('force', options, { desc = 'Conductor: open chat' }))
+  config.map('sidebar', 'enter', 'n', open_chat, vim.tbl_extend('force', options, { desc = 'Conductor: enter session' }))
 
   config.map('sidebar', 'prompt', 'n', function()
-    local instance = instance_at_cursor()
-    if instance then
-      require('conductor.chatlog').input_prompt(instance)
-    end
-  end, vim.tbl_extend('force', options, { desc = 'Conductor: prompt instance' }))
+    open_chat_at_cursor(true)
+  end, vim.tbl_extend('force', options, { desc = 'Conductor: open chat in the prompt' }))
 
   ---Folder and name of the session under the cursor (managed or external).
   ---@return string|nil cwd, string|nil name

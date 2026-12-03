@@ -76,7 +76,7 @@ chatlog.open(second)
 check(at_bottom(second), 'swapping in another session starts at its bottom')
 vim.api.nvim_win_set_cursor(log_window(), { 1, 0 })
 chatlog.open(first)
-check(at_bottom(first), 'swapping back after scrolling up starts at the bottom again')
+check(vim.api.nvim_win_get_cursor(log_window())[1] == 1, 'swapping back after scrolling up restores the cursor')
 
 -- 2. First prompt pinned in the winbar.
 local winbar = vim.wo[log_window()].winbar

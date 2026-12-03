@@ -154,7 +154,7 @@ bundled presence extension), its progress is shown too (e.g.
 Sidebar mappings:                                      *conductor-sidebar-keys*
 
     <CR>        Open the chat buffer for the instance under the cursor
-    gp          Send a prompt without opening the chat
+    gp          Open the chat with the cursor in the prompt
     gn          Spawn a new instance
     gc          Cancel the agent's running turn
     gx          Kill the instance and remove it
@@ -439,7 +439,7 @@ keymaps                                                  *conductor-keymaps*
         },
         sidebar = {
           open_chat = '<CR>',  -- open the chat buffer for the instance
-          prompt = 'gp',       -- send a prompt without opening the chat
+          prompt = 'gp',       -- open the chat in the prompt
           new = 'gn',          -- spawn a new instance
           cancel = 'gc',       -- cancel the agent's running turn
           kill = 'gx',         -- kill / remove the instance

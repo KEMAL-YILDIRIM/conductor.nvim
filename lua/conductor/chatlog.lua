@@ -212,6 +212,42 @@ local function render_at_bottom(instance)
   end
 end
 
+---Remember where the log window sits in the session it shows, so reopening
+---that session later puts the cursor back. Call before its buffer leaves
+---the log window (swap or close).
+local function save_log_view()
+  local instance = shell.instance
+  if not instance or not window_valid(shell.log_win) or vim.api.nvim_win_get_buf(shell.log_win) ~= instance.chat_bufnr then
+    return
+  end
+  local view = view_for(instance)
+  view.saved_view = vim.api.nvim_win_call(shell.log_win, vim.fn.winsaveview)
+  -- Same tail test as `do_render`: on the last line (or one above) counts as
+  -- following the conversation.
+  view.saved_at_bottom = view.saved_view.lnum >= vim.api.nvim_buf_line_count(instance.chat_bufnr) - 1
+end
+
+---Render a session that was just put in the log window: back where the
+---cursor was when it was last shown, or at the bottom when it was following
+---the tail (or has never been shown).
+---@param instance ConductorInstance
+local function render_restoring_view(instance)
+  local view = view_for(instance)
+  local saved = view.saved_view
+  if not saved or view.saved_at_bottom then
+    render_at_bottom(instance)
+    return
+  end
+  render_at_bottom(instance)
+  if window_valid(shell.log_win) and vim.api.nvim_win_get_buf(shell.log_win) == instance.chat_bufnr then
+    local restored = vim.deepcopy(saved)
+    restored.lnum = math.min(restored.lnum, vim.api.nvim_buf_line_count(instance.chat_bufnr))
+    vim.api.nvim_win_call(shell.log_win, function()
+      vim.fn.winrestview(restored)
+    end)
+  end
+end
+
 -- Re-cut the pinned first prompt when the log window changes width, so an
 -- idle session (no re-render) still fits its winbar to the new size.
 vim.api.nvim_create_autocmd({ 'WinResized', 'VimResized' }, {
@@ -424,6 +460,7 @@ function M.close(instance)
     view.refresh_timer = nil
     view.refresh_pending = false
   end
+  save_log_view()
   if window_valid(shell.input_win) then
     vim.api.nvim_win_close(shell.input_win, true)
   end
@@ -459,6 +496,7 @@ end
 ---Swap the given instance's chat + input buffers into the shared shell windows.
 ---@param instance ConductorInstance
 local function display_in_shell(instance)
+  save_log_view()
   vim.api.nvim_win_set_buf(shell.log_win, instance.chat_bufnr)
   vim.api.nvim_win_set_buf(shell.input_win, ensure_input_buf(instance))
   -- Window options are remembered per buffer, so a swap can bring back a
@@ -521,7 +559,7 @@ function M.open(instance, opts)
   if window_valid(shell.log_win) and window_valid(shell.input_win) then
     display_in_shell(instance)
     vim.api.nvim_set_current_win(shell.log_win)
-    render_at_bottom(instance)
+    render_restoring_view(instance)
     require('conductor.notify').mark_read(instance)
     require('conductor.sidebar').reveal()
     return
@@ -573,7 +611,7 @@ function M.open(instance, opts)
 
   shell.instance = instance
   vim.api.nvim_set_current_win(shell.log_win)
-  render_at_bottom(instance)
+  render_restoring_view(instance)
   require('conductor.notify').mark_read(instance)
   -- Highlight this session on the sidebar and move its cursor there.
   require('conductor.sidebar').reveal()
