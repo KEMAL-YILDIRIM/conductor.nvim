@@ -21,6 +21,7 @@ local M = {}
 ---@field status 'starting'|'idle'|'streaming'|'cancelling'|'cancelled'|'needs_input'|'error'|'exited'
 ---@field handle ConductorInstanceHandle|nil
 ---@field pending_ui table|nil the blocking extension_ui_request, if any
+---@field watch_only boolean|nil read-only view of a session another pi process (e.g. a subagent) drives; never spawns a second pi while that process lives
 ---@field log ConductorChatEntry[] accumulated conversation (for the chat buffer)
 ---@field partial string in-flight assistant text
 ---@field chat_bufnr integer|nil
@@ -313,8 +314,11 @@ end
 ---@param instance ConductorInstance
 local function leave_readonly(instance)
   instance.readonly = nil
+  instance.watch_only = nil
   stop_watch(instance)
 end
+
+local WATCH_ONLY_MESSAGE = 'this session is driven by another pi process (e.g. a subagent) — read-only here; steer it from its parent agent.'
 
 ---Build a fresh instance record (not yet registered, no process).
 ---@param adapter_name string
@@ -340,6 +344,26 @@ local function new_instance(adapter_name, opts)
     exit_code = nil,
     info = {},
   }
+end
+
+---Watch a session driven by another pi process (an RPC child such as a
+---subagent, or another Neovim's instance) without spawning a second pi on its
+---file: read-only, reloaded whenever the file changes. Reuses an instance
+---already bound to the file; a running one is returned untouched.
+---@param opts { adapter?: string, cwd?: string, session_path: string, name?: string }
+---@return ConductorInstance
+function M.open_readonly(opts)
+  local instance = M.find_by_session(opts.session_path)
+  if instance and (instance.handle or instance.readonly) then
+    return instance
+  end
+  if not instance then
+    instance = new_instance(opts.adapter or require('conductor.config').options.default_adapter, opts)
+    M.instances[instance.id] = instance
+  end
+  instance.watch_only = true
+  enter_readonly(instance)
+  return instance
 end
 
 ---Spawn a new managed instance.
@@ -422,6 +446,15 @@ function M.restart(instance, opts)
   local owner = persist.claimed_by(instance.session_path)
   if owner then
     vim.notify('conductor: ' .. persist.claimed_message(owner), vim.log.levels.WARN)
+    return false
+  end
+
+  -- A watched session stays read-only while the pi process driving it lives;
+  -- once it has exited, the session resumes here like any other.
+  if instance.watch_only and require('conductor.external').find_live(instance.session_path, { include_rpc = true }) then
+    if not (opts and opts.quiet) then
+      vim.notify('conductor: ' .. WATCH_ONLY_MESSAGE, vim.log.levels.WARN)
+    end
     return false
   end
 

@@ -256,12 +256,14 @@ end
 
 ---Find a live, non-RPC pi process (a terminal session) that owns
 ---`session_path`, reading the presence files directly so it works even when
----the sidebar's cache is empty. Conductor's own RPC instances (`mode = 'rpc'`)
----are skipped; presence files from older extensions (no `mode`) count as
----terminal sessions.
+---the sidebar's cache is empty. RPC processes (`mode = 'rpc'`: conductor's own
+---instances, subagents) are skipped unless `opts.include_rpc`; presence files
+---from older extensions (no `mode`) count as terminal sessions.
 ---@param session_path string|nil
+---@param opts { include_rpc?: boolean }|nil
 ---@return { pid: integer, bridge: string|nil, mode: string|nil }|nil
-function M.find_live(session_path)
+function M.find_live(session_path, opts)
+  local include_rpc = opts and opts.include_rpc
   local supervisor = require 'conductor.supervisor'
   local key = supervisor.session_key(session_path)
   if not key then
@@ -270,7 +272,7 @@ function M.find_live(session_path)
   local candidates = read_candidates()
   for _, candidate in ipairs(candidates) do
     local decoded = candidate.decoded
-    if supervisor.session_key(nilable(decoded.sessionFile)) == key and nilable(decoded.mode) ~= 'rpc' and pid_alive(decoded.pid) then
+    if supervisor.session_key(nilable(decoded.sessionFile)) == key and (include_rpc or nilable(decoded.mode) ~= 'rpc') and pid_alive(decoded.pid) then
       return { pid = decoded.pid, bridge = nilable(decoded.bridge), mode = nilable(decoded.mode) }
     end
   end

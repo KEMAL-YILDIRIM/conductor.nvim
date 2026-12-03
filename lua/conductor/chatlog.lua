@@ -77,7 +77,10 @@ local function render_lines(instance)
   end
 
   add(('# %s  `%s`'):format(instance.name, instance.status))
-  if instance.readonly then
+  if instance.watch_only then
+    add '> read-only: this session is driven by another pi process (e.g. a subagent).'
+    add '> Steer it from its parent agent; it updates here as it runs.'
+  elseif instance.readonly then
     add '> read-only: this session runs in a terminal pi without the conductor bridge.'
     add '> Update conductor-presence and restart that pi to chat from here.'
   end

@@ -19,7 +19,7 @@ planned). See `CODEBASE_MAP.md` for the component map.
   `todo_progress_spec`, `review_spec`, `notify_spec`, `chat_view_spec`,
   `sidebar_resume_spec`, `cancel_indicator_spec`,
   `user_header_highlight_spec`, `chat_cursor_restore_spec`,
-  `turn_error_spec`, `input_completion_spec`. Each exits
+  `turn_error_spec`, `input_completion_spec`, `sidebar_watch_spec`. Each exits
   non-zero on failure.
 
 ## Architecture Notes

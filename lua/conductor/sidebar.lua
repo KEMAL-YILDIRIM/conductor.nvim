@@ -652,26 +652,49 @@ local function setup_keymaps()
     -- attached to this session file, just reopen its chat view.
     local row = row_at_cursor()
     local external = row and row.external
-    if external and external.session_file then
-      local supervisor = require 'conductor.supervisor'
-      local existing = supervisor.find_by_session(external.session_file)
-      if existing then
-        -- Revive an exited instance on its session file before showing it.
-        supervisor.restart(existing, { quiet = true })
-        show(existing)
-        return
-      end
-      local attached, spawn_error = supervisor.spawn {
+    if not external then
+      return
+    end
+    if not external.session_file then
+      vim.notify(
+        ('conductor: %s (pid %d) keeps no session log, so there is nothing to show. Subagents need the subagent extension that writes transcripts.'):format(
+          external.name,
+          external.pid
+        ),
+        vim.log.levels.WARN
+      )
+      return
+    end
+    -- An RPC process (a subagent, or another Neovim's instance) is driven over
+    -- its stdin by its parent: watch its log read-only instead of starting a
+    -- second pi on the same file.
+    if external.mode == 'rpc' then
+      show(require('conductor.supervisor').open_readonly {
         adapter = 'pi',
         cwd = external.cwd,
         session_path = external.session_file,
         name = external.name,
-      }
-      if attached then
-        show(attached)
-      else
-        vim.notify('conductor: ' .. (spawn_error or 'attach failed'), vim.log.levels.ERROR)
-      end
+      })
+      return
+    end
+    local supervisor = require 'conductor.supervisor'
+    local existing = supervisor.find_by_session(external.session_file)
+    if existing then
+      -- Revive an exited instance on its session file before showing it.
+      supervisor.restart(existing, { quiet = true })
+      show(existing)
+      return
+    end
+    local attached, spawn_error = supervisor.spawn {
+      adapter = 'pi',
+      cwd = external.cwd,
+      session_path = external.session_file,
+      name = external.name,
+    }
+    if attached then
+      show(attached)
+    else
+      vim.notify('conductor: ' .. (spawn_error or 'attach failed'), vim.log.levels.ERROR)
     end
   end
 

@@ -149,7 +149,8 @@ function M.save(instances)
   local mine = {}
   local my_keys = {}
   for _, instance in ipairs(instances) do
-    local key = instance.session_path and path_key(instance.session_path)
+    -- Watch-only views (e.g. of a subagent) are not this Neovim's sessions.
+    local key = not instance.watch_only and instance.session_path and path_key(instance.session_path)
     if key and not my_keys[key] then
       my_keys[key] = true
       mine[#mine + 1] = {
