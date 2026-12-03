@@ -12,6 +12,8 @@
 ---  { type = 'ui_request', request }                  blocking dialog — needs user interaction
 ---  { type = 'notify', message, level }               fire-and-forget notification
 ---  { type = 'error', message }                       command/stream error
+---  { type = 'turn_error', message }                  the turn failed (provider error/refusal); reported at agent_end
+---  agent_end carries `will_retry` (boolean): the harness retries the turn itself
 ---  { type = 'user_message', text }                   user prompt echoed by an attached session (see `echoes_user_messages`)
 ---  { type = 'terminal_prompt_start', kind, title }   attached session: a dialog is open in the terminal (answer it there)
 ---  { type = 'terminal_prompt_end' }                  attached session: that dialog closed

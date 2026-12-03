@@ -84,6 +84,7 @@ local function on_event(instance, event)
 
   if event.type == 'agent_start' then
     instance.pending_ui = nil
+    instance.turn_error = nil
     -- A new turn supersedes the previous result.
     require('conductor.notify').clear(instance)
     set_status(instance, 'streaming')
@@ -95,7 +96,15 @@ local function on_event(instance, event)
     end
     instance.log[#instance.log + 1] = { role = 'user', text = event.text }
     chatlog.refresh(instance)
+  elseif event.type == 'turn_error' then
+    -- Held until `agent_end`: pi may still retry the turn automatically.
+    instance.turn_error = event.message
+  elseif event.type == 'agent_end' and event.will_retry then
+    -- pi retries the failed turn; the next run reports its own outcome.
+    instance.turn_error = nil
   elseif event.type == 'agent_end' then
+    local turn_error = instance.turn_error
+    instance.turn_error = nil
     if instance.partial ~= '' then
       instance.log[#instance.log + 1] = { role = 'assistant', text = instance.partial }
       instance.partial = ''
@@ -104,6 +113,11 @@ local function on_event(instance, event)
       -- A turn cancelled by the user: show it in the transcript, no alert.
       instance.log[#instance.log + 1] = { role = 'system', text = '[cancelled]', local_note = true }
       set_status(instance, 'cancelled')
+    elseif turn_error then
+      -- The provider failed or refused the turn: say so instead of "done".
+      -- The light stays red until the next prompt.
+      instance.log[#instance.log + 1] = { role = 'system', text = '[error] ' .. turn_error, local_note = true }
+      transition(instance, 'error', 'error')
     elseif not instance.pending_ui then
       if instance.status == 'error' then
         -- The error was already announced; just mark the turn finished.

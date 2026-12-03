@@ -61,7 +61,14 @@ local function translate(decoded, emit, pending)
   elseif kind == 'agent_start' then
     emit { type = 'agent_start' }
   elseif kind == 'agent_end' then
-    emit { type = 'agent_end' }
+    emit { type = 'agent_end', will_retry = decoded.willRetry == true }
+  elseif kind == 'message_end' then
+    -- A failed turn (provider error or refusal) ends with an assistant
+    -- message carrying `stopReason = 'error'` and the provider's message.
+    local message = decoded.message
+    if type(message) == 'table' and message.role == 'assistant' and message.stopReason == 'error' then
+      emit { type = 'turn_error', message = type(message.errorMessage) == 'string' and message.errorMessage or 'unknown error' }
+    end
   elseif kind == 'message_update' then
     local delta = decoded.assistantMessageEvent
     if type(delta) == 'table' then
