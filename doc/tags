@@ -14,6 +14,7 @@ conductor-browser-keys	conductor.txt	/*conductor-browser-keys*
 conductor-browser.width	conductor.txt	/*conductor-browser.width*
 conductor-chat	conductor.txt	/*conductor-chat*
 conductor-chat-keys	conductor.txt	/*conductor-chat-keys*
+conductor-chat.file_completion	conductor.txt	/*conductor-chat.file_completion*
 conductor-chat.slash_completion	conductor.txt	/*conductor-chat.slash_completion*
 conductor-commands	conductor.txt	/*conductor-commands*
 conductor-configuration	conductor.txt	/*conductor-configuration*

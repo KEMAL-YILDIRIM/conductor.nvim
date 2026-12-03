@@ -81,9 +81,12 @@ the browser and jumps/scrolls to the line.
   seeds still-empty fields from `log_parser.parse` meta (`model`, `thinking`,
   `context_tokens`; the file has no window size, so context shows tokens only
   until pi reports it). Live `refresh_info` replies overwrite them.
-- `completion.lua` — `/` command completion for the input bar: registers the
-  `conductor.blink` source with blink.cmp at runtime (and restricts the
-  `conductor_input` filetype to it unless the user configured that filetype),
+- `completion.lua` — `/` command and `@` file completion for the input bar:
+  registers the `conductor.blink` source with blink.cmp at runtime (and
+  restricts the `conductor_input` filetype to it unless the user configured
+  that filetype, and adds it to blink's auto-brackets blocked filetypes),
+  scans and caches each session folder's files (`rg --files`, else
+  `git ls-files`) and ranks them per `@query` (`filter_files`),
   else falls back to `omnifunc` + a `TextChangedI` auto-trigger. Also
   `accept_if_open`/`close_if_open` so `<CR>`/`<C-c>`/`<C-k>` act on an open
   menu first.
@@ -154,7 +157,7 @@ the browser and jumps/scrolls to the line.
 - `config.lua` — defaults + `setup()`. Notable: `browser.width` and
   `sidebar.width` (both `0.2` = 20% of the editor, min 25 columns, or a
   column count; resolved by the shared `panel_width()`),
-  terminal backend options, `chat.slash_completion`.
+  terminal backend options, `chat.slash_completion`, `chat.file_completion`.
 
 ## Data Flow
 

@@ -209,7 +209,7 @@ Input bar mappings:                                      *conductor-input-keys*
     <C-c>       Cancel the agent's running turn (normal mode; in insert mode it
                 keeps its native meaning and leaves insert mode)
     <C-k>       Focus the log window
-    <C-x><C-o>  Complete `/` commands manually
+    <C-x><C-o>  Complete `/` commands or `@` files manually
     q           Close the chat view (normal mode)
 
 Input bar statusline:                              *conductor-input-statusline*
@@ -260,6 +260,11 @@ blink.cmp is installed, conductor registers a `conductor` source at
 runtime and limits that filetype to it (no blink config needed); otherwise
 Neovim's built-in popup is used. See |conductor-chat.slash_completion|.
 
+File references: typing `@` at the start of the input or after a space
+opens a file menu. Accepting inserts `@relative/path ` (a folder inserts
+`@folder/` and keeps completing inside it); the agent reads the file
+itself. See |conductor-chat.file_completion|.
+
 ==============================================================================
 8. EXTERNAL SESSIONS                                       *conductor-external*
 
@@ -299,6 +304,7 @@ Call `require('conductor').setup(opts)`. Defaults: >lua
       },
       chat = {
         slash_completion = true, -- auto-open `/` completion in the input bar
+        file_completion = true,  -- auto-open `@` file completion
       },
       terminal = {
         backend = 'snacks',    -- 'snacks', 'split', or 'external'
@@ -349,6 +355,13 @@ chat.slash_completion                      *conductor-chat.slash_completion*
     Open `/` command completion automatically in the chat input bar. Uses
     blink.cmp when installed, otherwise Neovim's built-in popup. `<C-x><C-o>`
     always works. See |conductor-slash-commands|.
+
+chat.file_completion                        *conductor-chat.file_completion*
+    Type: `boolean`, default: `true`
+    Open `@` file completion in the chat input bar. Files are listed from
+    the session folder with `rg --files` (else `git ls-files`), so
+    `.gitignore` is honoured; the list is cached per folder for 30
+    seconds.
 
 terminal.backend                                  *conductor-terminal.backend*
     Type: `string`, default: `'snacks'`

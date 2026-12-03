@@ -162,7 +162,7 @@ Input bar:
 | `<S-CR>` | Insert newline |
 | `<C-c>` | Cancel the agent's running turn (normal mode; in insert mode it just leaves insert mode) |
 | `<C-k>` | Focus the log window |
-| `<C-x><C-o>` | Complete `/` commands manually |
+| `<C-x><C-o>` | Complete `/` commands or `@` files manually |
 | `g?` | Toggle the keybinding cheatsheet |
 | `q` | Close the chat view (normal mode) |
 
@@ -198,7 +198,9 @@ pi only runs its built-in commands in its terminal interface, so conductor check
 - Terminal-only commands (`/settings`, `/login`, `/tree`, `/resume`, `/reload`, `/quit`, …) are refused instead of being sent to the model.
 - `/model`, `/compact`, `/new`, `/fork` and `/clone` are refused while the agent is replying — cancel the turn first with `<C-c>`.
 
-**Completion.** Typing `/` at the start of the input bar opens a command menu (built-ins plus pi's skills, templates and extension commands). The input bar has its own filetype, `conductor_input` (markdown highlighting is kept). If [blink.cmp](https://github.com/saghen/blink.cmp) is installed, conductor registers a `conductor` source at runtime and limits that filetype to it, so no blink config change is needed and path/buffer suggestions don't appear on `/`. Without blink, Neovim's built-in popup is used. Set `chat.slash_completion = false` to disable the automatic menu.
+**Completion.** Typing `/` at the start of the input bar opens a command menu (built-ins plus pi's skills, templates and extension commands). The input bar has its own filetype, `conductor_input` (markdown highlighting is kept). If [blink.cmp](https://github.com/saghen/blink.cmp) is installed, conductor registers a `conductor` source at runtime and limits that filetype to it, so no blink config change is needed and path/buffer suggestions don't appear on `/`. Without blink, Neovim's built-in popup is used. Set `chat.slash_completion = false` to disable the automatic menu. Accepting a command never appends `()` (blink's auto-brackets are turned off for `conductor_input`).
+
+**File references.** Typing `@` at the start of the input or after a space opens a file menu, like pi's terminal. Accepting inserts `@relative/path ` (folders insert `@folder/` and keep completing inside it); the path is sent as text and the agent reads the file itself. Files come from the session's folder via `rg --files` (falling back to `git ls-files`), so `.gitignore` is honoured; the list is cached per folder and refreshed after 30 seconds. Set `chat.file_completion = false` to disable it.
 
 The previewer shows the **parsed conversation log** — user prompts and assistant replies only — not the raw JSONL, so you can quickly assess which session you're looking at.
 
@@ -234,6 +236,7 @@ require('conductor').setup {
   },
   chat = {
     slash_completion = true, -- open `/` command completion automatically in the input bar
+    file_completion = true, -- open `@` file completion in the input bar
   },
   terminal = {
     backend = 'snacks', -- 'snacks', 'split', or 'external'

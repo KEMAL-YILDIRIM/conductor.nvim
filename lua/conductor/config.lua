@@ -56,6 +56,11 @@ local defaults = {
     ---`conductor_input` filetype), otherwise Neovim's built-in popup.
     ---`<C-x><C-o>` always works.
     slash_completion = true,
+    ---Complete file references after `@` (start of input or after a
+    ---space), inserting `@relative/path` as pi's terminal does. Files come
+    ---from the session folder via `rg --files` (else `git ls-files`), so
+    ---`.gitignore` is honoured. `<C-x><C-o>` works when the popup is closed.
+    file_completion = true,
   },
   terminal = {
     ---How to open the resumed session:
