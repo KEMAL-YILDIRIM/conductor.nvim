@@ -1,5 +1,5 @@
 ---Prompt-window status line: the session's model, thinking level, context
----usage and status, shown at the bottom of the chat input window.
+---usage, folder and status, shown at the bottom of the chat input window.
 ---
 ---Two consumers share the same text:
 ---  * `M.expression()` — a plain window-local `statusline` set by the chat
@@ -141,6 +141,15 @@ function M.status(bufnr)
   return instance and M.status_label(instance) or ''
 end
 
+---Folder the session's agent works in ('' when none or unknown). Not escaped.
+---@param bufnr integer|nil
+---@return string
+function M.cwd(bufnr)
+  local instance = M.instance_for(bufnr)
+  local cwd = instance and instance.cwd
+  return type(cwd) == 'string' and cwd or ''
+end
+
 ---Statusline format for the input window, evaluated per redraw via
 ---`%{%v:lua...%}` in the context of the window being drawn.
 ---@return string
@@ -158,7 +167,11 @@ function M.render()
   for _, detail in ipairs(M.details(bufnr)) do
     parts[#parts + 1] = ('%%#Comment#%s%%* %s'):format(detail.label, escape(detail.value))
   end
-  return (' %s%%=%s '):format(table.concat(parts, ' %#Comment#·%* '), escape(M.status_label(instance)))
+  -- The session folder stays visible while typing (the log window's own
+  -- statusline may be inactive or hidden then).
+  local cwd = M.cwd(bufnr)
+  local folder = cwd ~= '' and ('%#Comment#' .. escape(cwd) .. ' ·%* ') or ''
+  return (' %s%%=%s%s '):format(table.concat(parts, ' %#Comment#·%* '), folder, escape(M.status_label(instance)))
 end
 
 ---Window-local `statusline` value for the chat log and input windows.
