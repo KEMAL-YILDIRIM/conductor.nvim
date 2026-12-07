@@ -505,8 +505,9 @@ end
 
 ---Focus the input bar in insert mode.
 ---@param instance ConductorInstance
-function M.input_prompt(instance)
-  M.open(instance)
+---@param opts { at_bottom?: boolean }|nil passed to `M.open`
+function M.input_prompt(instance, opts)
+  M.open(instance, opts)
   if window_valid(shell.input_win) then
     vim.api.nvim_set_current_win(shell.input_win)
     vim.cmd 'startinsert'
@@ -530,11 +531,14 @@ end
 ---Open (or focus) the chat view for an instance. There is only ever one chat
 ---window pair; opening a different instance reuses it, swapping buffers in.
 ---@param instance ConductorInstance
----@param opts { reuse_win?: integer }|nil when `reuse_win` is a valid window,
----adopt it as the log pane (splitting the prompt below it) instead of opening a
----fresh vsplit — lets the browser replace its log-preview pane in place.
+---@param opts { reuse_win?: integer, at_bottom?: boolean }|nil when `reuse_win`
+---is a valid window, adopt it as the log pane (splitting the prompt below it)
+---instead of opening a fresh vsplit — lets the browser replace its log-preview
+---pane in place. `at_bottom` shows the end of the log instead of restoring the
+---session's saved position (for continuing the conversation).
 function M.open(instance, opts)
   opts = opts or {}
+  local render = opts.at_bottom and render_at_bottom or render_restoring_view
   if not buffer_valid(instance.chat_bufnr) then
     local bufnr = vim.api.nvim_create_buf(false, true)
     instance.chat_bufnr = bufnr
@@ -582,7 +586,7 @@ function M.open(instance, opts)
   if window_valid(shell.log_win) and window_valid(shell.input_win) then
     display_in_shell(instance)
     vim.api.nvim_set_current_win(shell.log_win)
-    render_restoring_view(instance)
+    render(instance)
     require('conductor.notify').mark_read(instance)
     require('conductor.sidebar').reveal()
     return
@@ -634,7 +638,7 @@ function M.open(instance, opts)
 
   shell.instance = instance
   vim.api.nvim_set_current_win(shell.log_win)
-  render_restoring_view(instance)
+  render(instance)
   require('conductor.notify').mark_read(instance)
   -- Highlight this session on the sidebar and move its cursor there.
   require('conductor.sidebar').reveal()

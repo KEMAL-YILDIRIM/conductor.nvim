@@ -637,7 +637,8 @@ local function setup_keymaps()
     local chatlog = require 'conductor.chatlog'
     local function show(instance)
       if focus_prompt then
-        chatlog.input_prompt(instance)
+        -- Continuing the conversation: show its end, not the saved position.
+        chatlog.input_prompt(instance, { at_bottom = true })
       else
         chatlog.open(instance)
       end

@@ -146,6 +146,20 @@ press_on('gp', 'second')
 check(in_input_of(second), 'gp on a managed row focuses its input bar')
 vim.cmd 'stopinsert'
 
+-- `gp` shows the end of the log even when the session was left scrolled up,
+-- so the user continues against the last message.
+chatlog.open(first)
+vim.api.nvim_win_set_cursor(log_window(), { 10, 0 })
+chatlog.open(second)
+press_on('gp', 'first')
+check(in_input_of(first), 'gp on a scrolled-up session focuses its input bar')
+local log_row = vim.api.nvim_win_get_cursor(log_window())[1]
+check(
+  log_row == vim.api.nvim_buf_line_count(first.chat_bufnr),
+  'gp on a scrolled-up session moves the log to the last line (got ' .. log_row .. ')'
+)
+vim.cmd 'stopinsert'
+
 -- External row: attached first, then its input bar is focused.
 local outside_path = folder .. '/outside.jsonl'
 vim.fn.writefile({ vim.json.encode { type = 'session', id = 'outside', cwd = folder, timestamp = '2026-12-01T10:00:00Z' } }, outside_path)
