@@ -133,6 +133,7 @@ local defaults = {
       resume = 'gr', ---Resume the session in a terminal (stops the headless agent; the row stays as a stopped instance).
       review = 'gd', ---Review the session's changes in diffview (needs diffview.nvim).
       edit_changes = 'ge', ---Open the session's folder in a new tab, changed files in the quickfix list.
+      copy_cwd = 'gy', ---Copy the session's folder path to the clipboard (`+`) and the unnamed register.
       details = 'K', ---Session details float: status, process, todo, changes, file path, folder, full first prompt (press again to focus it).
       next_session = 'j', ---Jump to the next session row.
       prev_session = 'k', ---Jump to the previous session row.
@@ -146,6 +147,7 @@ local defaults = {
       next_tool = ']t', ---Jump to the next tool call.
       prev_tool = '[t', ---Jump to the previous tool call.
       cancel = '<C-c>', ---Cancel the agent's running turn.
+      copy_cwd = 'gy', ---Copy the session's folder path to the clipboard (`+`) and the unnamed register.
       close = 'q', ---Close the chat view.
       focus_sidebar = false, ---Jump back to the live sessions pane, reopening it if closed. Unmapped by default so `h` keeps its cursor motion; use your window navigation keys.
     },
@@ -155,6 +157,7 @@ local defaults = {
       newline = '<S-CR>', ---Insert a literal newline (insert mode).
       focus_log = '<C-k>', ---Focus the log window.
       cancel = '<C-c>', ---Cancel the agent's running turn (normal mode).
+      copy_cwd = 'gy', ---Copy the session's folder path to the clipboard (`+`) and the unnamed register (normal mode).
       close = 'q', ---Close the chat view (normal mode).
     },
     ---Keybinding cheatsheet, attached to every conductor buffer.

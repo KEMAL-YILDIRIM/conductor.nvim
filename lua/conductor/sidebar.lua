@@ -722,6 +722,10 @@ local function setup_keymaps()
     return nil, nil
   end
 
+  config.map('sidebar', 'copy_cwd', 'n', function()
+    require('conductor.chatlog').copy_cwd((session_folder_at_cursor()))
+  end, vim.tbl_extend('force', options, { desc = 'Conductor: copy session folder' }))
+
   config.map('sidebar', 'new', 'n', function()
     -- Read the folder before prompting: the prompts can move focus away from
     -- the sidebar, which would change what is "under the cursor".

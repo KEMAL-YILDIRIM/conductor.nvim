@@ -113,6 +113,7 @@ In the sidebar (`:Conductor panel`):
 | `gr` | Resume the session in a terminal (stops the headless agent) |
 | `gd` | Review the session's changes in diffview (needs diffview.nvim) |
 | `ge` | Open the session's folder in a new tab, changed files in the quickfix list |
+| `gy` | Copy the session's folder path (clipboard and unnamed register) |
 | `K` | Session details float (press again to focus it) |
 | `j` / `k` | Jump to the next / previous session |
 | `u` | Jump to the next unread session |
@@ -149,6 +150,7 @@ Log window:
 | `<CR>` | Expand/collapse the tool call under (or above) the cursor |
 | `]t` / `[t` | Jump to next / previous tool call |
 | `<C-c>` | Abort the running agent |
+| `gy` | Copy the session's folder path (clipboard and unnamed register) |
 | `g?` | Toggle the keybinding cheatsheet |
 | `q` | Close the chat view |
 
@@ -163,6 +165,7 @@ Input bar:
 | `<C-c>` | Cancel the agent's running turn (normal mode; in insert mode it just leaves insert mode) |
 | `<C-k>` | Focus the log window |
 | `<C-x><C-o>` | Complete `/` commands or `@` files manually |
+| `gy` | Copy the session's folder path (normal mode) |
 | `g?` | Toggle the keybinding cheatsheet |
 | `q` | Close the chat view (normal mode) |
 
@@ -284,14 +287,15 @@ require('conductor').setup {
       open_chat = '<CR>', prompt = 'gp', new = 'gn', cancel = 'gc', kill = 'gx', close = 'q',
       resume = 'gr', -- resume in a terminal (stops the headless agent)
       review = 'gd', edit_changes = 'ge', details = 'K', -- K: status, todo, changes, paths, full first prompt
+      copy_cwd = 'gy', -- copy the session's folder path
       next_unread = 'u', -- jump to the next unread session
     },
     chat = {
       focus_input = 'i', toggle_tool = '<CR>', next_tool = ']t', prev_tool = '[t',
-      cancel = '<C-c>', close = 'q',
+      cancel = '<C-c>', copy_cwd = 'gy', close = 'q',
     },
     input = {
-      send = '<CR>', newline = '<S-CR>', focus_log = '<C-k>', cancel = '<C-c>', close = 'q',
+      send = '<CR>', newline = '<S-CR>', focus_log = '<C-k>', cancel = '<C-c>', copy_cwd = 'gy', close = 'q',
     },
     help = {
       toggle = 'g?', -- toggle the keybinding cheatsheet (attached to every buffer)

@@ -167,6 +167,8 @@ Sidebar mappings:                                      *conductor-sidebar-keys*
                 the real file, so edits land in the session's folder.
     ge          Open the session's folder in a new tab (|:tcd|) with its
                 changed files in the quickfix list
+    gy          Copy the session's folder path to the clipboard (`+`) and
+                the unnamed register
     K           Session details float (press again to focus it)
     j / k       Jump to the next / previous session
     u           Jump to the next unread session
@@ -199,6 +201,8 @@ Log window mappings:                                      *conductor-chat-keys*
     ]t          Jump to the next tool call
     [t          Jump to the previous tool call
     <C-c>       Cancel the agent's running turn
+    gy          Copy the session's folder path to the clipboard (`+`) and
+                the unnamed register
     q           Close the chat view
 
 Input bar mappings:                                      *conductor-input-keys*
@@ -210,6 +214,7 @@ Input bar mappings:                                      *conductor-input-keys*
                 keeps its native meaning and leaves insert mode)
     <C-k>       Focus the log window
     <C-x><C-o>  Complete `/` commands or `@` files manually
+    gy          Copy the session's folder path (normal mode)
     q           Close the chat view (normal mode)
 
 Input bar statusline:                              *conductor-input-statusline*
@@ -460,6 +465,7 @@ keymaps                                                  *conductor-keymaps*
           resume = 'gr',       -- resume in a terminal (stops the headless agent)
           review = 'gd',       -- review changes in diffview
           edit_changes = 'ge', -- open folder in a new tab, changes in quickfix
+          copy_cwd = 'gy',     -- copy the session's folder path
           close = 'q',         -- close the sidebar
         },
         chat = {
@@ -468,6 +474,7 @@ keymaps                                                  *conductor-keymaps*
           next_tool = ']t',    -- jump to the next tool call
           prev_tool = '[t',    -- jump to the previous tool call
           cancel = '<C-c>',    -- cancel the agent's running turn
+          copy_cwd = 'gy',     -- copy the session's folder path
           close = 'q',         -- close the chat view
         },
         input = {
@@ -475,6 +482,7 @@ keymaps                                                  *conductor-keymaps*
           newline = '<S-CR>',  -- insert a literal newline (insert mode)
           focus_log = '<C-k>', -- focus the log window
           cancel = '<C-c>',    -- cancel the agent's running turn
+          copy_cwd = 'gy',     -- copy the session's folder path
           close = 'q',         -- close the chat view (normal mode)
         },
         help = {

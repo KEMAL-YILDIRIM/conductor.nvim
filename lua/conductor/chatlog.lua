@@ -52,6 +52,19 @@ vim.api.nvim_create_autocmd('User', {
   end,
 })
 
+---Copy a session folder to the clipboard (`+`) and the unnamed register, so
+---it can be pasted into a terminal or with `p`. Warns when there is none.
+---@param cwd string|nil
+function M.copy_cwd(cwd)
+  if type(cwd) ~= 'string' or cwd == '' then
+    vim.notify('conductor: this session has no known folder', vim.log.levels.WARN)
+    return
+  end
+  vim.fn.setreg('+', cwd)
+  vim.fn.setreg('"', cwd)
+  vim.notify('conductor: copied ' .. cwd, vim.log.levels.INFO)
+end
+
 local function view_for(instance)
   views[instance.id] = views[instance.id] or { tool_lines = {} }
   return views[instance.id]
@@ -445,6 +458,10 @@ function ensure_input_buf(instance)
   config.map('input', 'cancel', 'n', function()
     require('conductor.supervisor').abort(instance)
   end, vim.tbl_extend('force', options, { desc = 'Conductor: cancel turn' }))
+  -- Normal mode only, so typing `gy` in a prompt is unaffected.
+  config.map('input', 'copy_cwd', 'n', function()
+    M.copy_cwd(instance.cwd)
+  end, vim.tbl_extend('force', options, { desc = 'Conductor: copy session folder' }))
   config.map('input', 'close', 'n', function()
     M.close(instance)
   end, vim.tbl_extend('force', options, { desc = 'Conductor: close chat' }))
@@ -545,6 +562,9 @@ function M.open(instance, opts)
     config.map('chat', 'cancel', 'n', function()
       require('conductor.supervisor').abort(instance)
     end, vim.tbl_extend('force', options, { desc = 'Conductor: cancel turn' }))
+    config.map('chat', 'copy_cwd', 'n', function()
+      M.copy_cwd(instance.cwd)
+    end, vim.tbl_extend('force', options, { desc = 'Conductor: copy session folder' }))
     config.map('chat', 'close', 'n', function()
       M.close(instance)
     end, vim.tbl_extend('force', options, { desc = 'Conductor: close chat' }))
