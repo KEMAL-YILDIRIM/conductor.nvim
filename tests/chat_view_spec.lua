@@ -71,9 +71,14 @@ end
 -- 1. Opens at the bottom.
 chatlog.open(first)
 check(at_bottom(first), 'first open puts the cursor on the last line')
+-- Markdown renderers hide `## ` headers by concealing them: the log window
+-- needs a conceal level even though the global default here is 0.
+check(vim.wo[log_window()].conceallevel == 3, 'first open sets conceallevel 3 on the log window')
 vim.api.nvim_win_set_cursor(log_window(), { 1, 0 })
+vim.wo[log_window()].conceallevel = 0
 chatlog.open(second)
 check(at_bottom(second), 'swapping in another session starts at its bottom')
+check(vim.wo[log_window()].conceallevel == 3, 'swapping in another session re-applies conceallevel 3')
 vim.api.nvim_win_set_cursor(log_window(), { 1, 0 })
 chatlog.open(first)
 check(vim.api.nvim_win_get_cursor(log_window())[1] == 1, 'swapping back after scrolling up restores the cursor')

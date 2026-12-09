@@ -522,9 +522,10 @@ local function display_in_shell(instance)
   vim.api.nvim_win_set_buf(shell.log_win, instance.chat_bufnr)
   vim.api.nvim_win_set_buf(shell.input_win, ensure_input_buf(instance))
   -- Window options are remembered per buffer, so a swap can bring back a
-  -- stale statusline: re-apply ours.
+  -- stale statusline (or conceal level): re-apply ours.
   local expression = require('conductor.statusline').expression()
   vim.wo[shell.log_win].statusline = expression
+  vim.wo[shell.log_win].conceallevel = 3
   vim.wo[shell.input_win].statusline = expression
   shell.instance = instance
 end
@@ -623,6 +624,11 @@ function M.open(instance, opts)
   vim.wo[shell.log_win].number = false
   vim.wo[shell.log_win].relativenumber = false
   vim.wo[shell.log_win].signcolumn = 'no'
+  -- Markdown renderers (e.g. markview.nvim) hide markup such as `## ` by
+  -- concealing it. They set this on attach, but the filetype is set before
+  -- the buffer is in any window, so set it here. 3 (not 2) so concealed runs
+  -- take no column and rendered tables stay aligned.
+  vim.wo[shell.log_win].conceallevel = 3
   -- Session folder in the statusline (see `conductor.statusline`).
   vim.wo[shell.log_win].statusline = require('conductor.statusline').expression()
 

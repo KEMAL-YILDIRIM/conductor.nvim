@@ -1073,7 +1073,9 @@ local function show_session(session, on_ready, expand_query)
     vim.wo[state.content_win].number = false
     vim.wo[state.content_win].relativenumber = false
     vim.wo[state.content_win].signcolumn = 'no'
-    vim.wo[state.content_win].conceallevel = 2
+    -- 3 (not 2) so concealed markdown markup takes no column and tables
+    -- rendered by e.g. markview.nvim stay aligned.
+    vim.wo[state.content_win].conceallevel = 3
   end
 
   if cached then
