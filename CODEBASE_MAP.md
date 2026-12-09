@@ -1,5 +1,5 @@
 # Codebase Map
-_Last updated: 2026-11-26_
+_Last updated: 2026-12-09_
 
 ## Architecture Overview
 
@@ -55,6 +55,14 @@ wash (not built-in `cursorline`). Project groups are folds.
   async preview rendering, shared actions, and `highlight_markdown_preview`.
 - `picker_fzf.lua` — fzf-lua frontend.
 - `lua/telescope/_extensions/conductor.lua` — telescope frontend.
+
+### UI: Highlights (`highlights.lua`)
+- Shared `## You` header colour for rendered conversations (chat log, browser
+  content pane, picker previews). `ConductorUserHeader` defaults to bold
+  `#12c000` (`default = true`, so a user definition wins; re-defined on
+  `ColorScheme`). `highlight_user_headers(bufnr)` puts a **line highlight**
+  (`line_hl_group`, priority 4500) on every exact `## You` line, so it beats
+  markdown renderers' heading line highlights (default priority 4096).
 
 ### UI: Search (`search.lua`)
 Cross-session grep: indexes every session's *parsed* conversation text once
@@ -190,7 +198,11 @@ the browser and jumps/scrolls to the line.
 - **Background-only line highlights**: a `line_hl_group` with a text colour
   paints over inline spans (e.g. the sidebar's `●` status colour). Keep line
   highlights background-only, put text colour on a separate span, and give
-  must-keep spans a higher extmark priority.
+  must-keep spans a higher extmark priority. Exception: when *another*
+  plugin's line highlight carries the text colour (markview headings), the
+  only way to win is a line highlight with a higher priority. Between line
+  highlights the higher priority replaces the other outright (no blending),
+  so the `## You` header loses the renderer's heading background.
 - **Copy/move-proof timestamps from session data**: recency display and sort
   read `created`/`last_activity` from *inside* the session log (ISO-8601 UTC
   strings, comparable lexicographically), falling back to the file mtime only
@@ -198,6 +210,14 @@ the browser and jumps/scrolls to the line.
   (which resets mtime) no longer scrambles the displayed time or list order.
 
 ## Recent Changes
+- 2026-12-09 **`## You` stays green under markview** (`bac9490`): markview's
+  heading `line_hl_group` (priority 4096) overrode the inline
+  `ConductorUserHeader` highlight once markview started rendering chat logs.
+  `highlights.lua` now uses a line highlight at priority 4500;
+  `user_header_highlight_spec` checks the priority and the on-screen
+  attribute (`vim.fn.screenattr`) under a renderer-style line highlight.
+  (Earlier December commits, from `41ca82b` back to the 2026-11-26 entry,
+  are not summarised here yet.)
 - 2026-11-26 **Notifications and unread sessions** (`notify.lua`): alerts on
   done / needs answer / error (exited off by default), unread marker with
   bold name and new `ConductorLedDone` / `ConductorLedBlocked` lights,
@@ -275,5 +295,3 @@ the browser and jumps/scrolls to the line.
   id-prefix conceal (names at col 0); panel widened to 60 cols; search preview
   scroll-to/highlight; `highlight_markdown_preview` fixes Treesitter teardown
   interrupt on picker cancel.
-- Cross-session grep search (`:Conductor search`, `g/`).
-- Open chat in place, keeping the sidebar put.

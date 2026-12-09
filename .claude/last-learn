@@ -1,4 +1,4 @@
 {
-  "timestamp": "2026-11-18T15:30:00Z",
-  "summary": "Sidebar redesign: 20% width re-applied after the chat split, icon+name rows, K details float (full first prompt, paths), background-only active-session highlight that keeps the status light colour; headless specs in tests/."
+  "timestamp": "2026-12-09T10:46:37Z",
+  "summary": "## You header is a line highlight at priority 4500 so markdown renderers (markview headings, priority 4096) cannot override its colour; screenattr-based spec."
 }

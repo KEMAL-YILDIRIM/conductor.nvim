@@ -161,3 +161,18 @@ patterns that apply to all projects.
   `^%s` header/session test in `parse_line`/foldexpr; the whole `  /NNN `
   prefix is concealed so names render at column 0 and row fills span
   edge-to-edge.
+
+### 2026-12-09
+- **Between two `line_hl_group`s the higher priority wins outright**: the
+  winner's attributes replace the loser's (no background blending), and the
+  creation order does not matter. A `line_hl_group`'s text colour beats an
+  inline `hl_group` at any priority. markview.nvim's heading styles use a
+  line highlight at the default priority 4096, so `## You` is a line
+  highlight at 4500.
+- **`vim.fn.screenattr(row, col)` checks what the screen actually shows** in
+  headless specs: compare the attribute with and without a competing
+  extmark (`redraw!` first) — see `user_header_highlight_spec`.
+- **`stylua` is not on PATH**; use Mason's
+  `~/AppData/Local/nvim-data/mason/packages/stylua/stylua.exe`.
+  `stylua --check lua tests` already fails on `main` in files unrelated to a
+  change, so check only the touched files.
