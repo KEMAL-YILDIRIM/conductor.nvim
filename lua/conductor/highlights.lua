@@ -54,6 +54,18 @@ function M.highlight_user_headers(bufnr)
   end
 end
 
+---Announce that conductor rewrote a rendered conversation buffer, as
+---`User ConductorContentChanged` with `data = { buf = bufnr }`. Rewrites often
+---happen while another window is current, where `TextChanged` does not fire,
+---so markdown renderers (e.g. markview.nvim) can listen for this to redraw.
+---@param bufnr integer
+function M.content_changed(bufnr)
+  if not vim.api.nvim_buf_is_valid(bufnr) then
+    return
+  end
+  vim.api.nvim_exec_autocmds('User', { pattern = 'ConductorContentChanged', modeline = false, data = { buf = bufnr } })
+end
+
 ---@return integer
 function M.namespace()
   return namespace

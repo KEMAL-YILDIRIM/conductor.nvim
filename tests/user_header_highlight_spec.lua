@@ -97,9 +97,26 @@ vim.api.nvim_set_hl(0, 'ConductorUserHeader', { fg = 0x123456 })
 vim.api.nvim_exec_autocmds('ColorScheme', {})
 check(vim.api.nvim_get_hl(0, { name = 'ConductorUserHeader' }).fg == 0x123456, 'a user override survives ColorScheme')
 
+-- Content rewrites announce themselves so renderers (e.g. markview.nvim) can
+-- redraw buffers that changed while another window was current.
+local announced = {}
+local augroup = vim.api.nvim_create_augroup('ConductorContentChangedSpec', { clear = true })
+vim.api.nvim_create_autocmd('User', {
+  group = augroup,
+  pattern = 'ConductorContentChanged',
+  callback = function(event)
+    announced[#announced + 1] = event.data and event.data.buf
+  end,
+})
+highlights.content_changed(bufnr)
+check(#announced == 1 and announced[1] == bufnr, 'content_changed fires User ConductorContentChanged with the buffer')
+
 -- Invalid buffers are ignored.
 vim.api.nvim_buf_delete(bufnr, { force = true })
 check(pcall(highlights.highlight_user_headers, bufnr), 'an invalid buffer is a no-op')
+announced = {}
+check(pcall(highlights.content_changed, bufnr) and #announced == 0, 'content_changed on an invalid buffer is a no-op')
+vim.api.nvim_del_augroup_by_id(augroup)
 
 if failures > 0 then
   print(('%d failure(s)'):format(failures))
