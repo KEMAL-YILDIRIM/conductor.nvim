@@ -22,15 +22,22 @@ end
 local highlights = require 'conductor.highlights'
 local namespace = highlights.namespace()
 
----Rows (0-based) carrying a ConductorUserHeader extmark.
-local function highlighted_rows(bufnr)
-  local rows = {}
+---ConductorUserHeader extmarks as { row (0-based), priority }.
+local function header_marks(bufnr)
+  local marks = {}
   for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(bufnr, namespace, 0, -1, { details = true })) do
-    if mark[4].hl_group == 'ConductorUserHeader' then
-      rows[#rows + 1] = mark[2]
+    if mark[4].line_hl_group == 'ConductorUserHeader' then
+      marks[#marks + 1] = { row = mark[2], priority = mark[4].priority }
     end
   end
-  return rows
+  return marks
+end
+
+---Rows (0-based) carrying a ConductorUserHeader line highlight.
+local function highlighted_rows(bufnr)
+  return vim.tbl_map(function(mark)
+    return mark.row
+  end, header_marks(bufnr))
 end
 
 local bufnr = vim.api.nvim_create_buf(false, true)
@@ -51,6 +58,26 @@ highlights.highlight_user_headers(bufnr)
 local rows = highlighted_rows(bufnr)
 check(#rows == 2, 'exactly the two `## You` lines are highlighted')
 check(rows[1] == 2 and rows[2] == 8, 'highlights sit on rows 3 and 9')
+
+-- Markdown renderers (e.g. markview.nvim) colour heading lines with a
+-- `line_hl_group` at the default priority 4096; a line highlight's text colour
+-- overrides inline ones, so the header must be a line highlight that outranks it.
+local marks = header_marks(bufnr)
+check(#marks == 2 and marks[1].priority > 4096 and marks[2].priority > 4096, 'header line highlight outranks default-priority line highlights')
+
+local screen_buf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_win_set_buf(0, screen_buf)
+vim.api.nvim_set_hl(0, 'ConductorTestRendererHeading', { fg = 0xff0000, bg = 0x202020 })
+vim.api.nvim_buf_set_lines(screen_buf, 0, -1, false, { '## You' })
+vim.cmd 'redraw!'
+local plain_attr = vim.fn.screenattr(1, 4)
+highlights.highlight_user_headers(screen_buf)
+vim.cmd 'redraw!'
+local header_attr = vim.fn.screenattr(1, 4)
+vim.api.nvim_buf_set_extmark(screen_buf, vim.api.nvim_create_namespace 'conductor_test_renderer', 0, 0, { line_hl_group = 'ConductorTestRendererHeading' })
+vim.cmd 'redraw!'
+check(header_attr ~= plain_attr and vim.fn.screenattr(1, 4) == header_attr, 'the header stays green under a renderer heading line highlight')
+vim.api.nvim_buf_delete(screen_buf, { force = true })
 
 local group = vim.api.nvim_get_hl(0, { name = 'ConductorUserHeader' })
 check(group.fg == 0x12c000 and group.bold == true, 'ConductorUserHeader defaults to bold #12c000')

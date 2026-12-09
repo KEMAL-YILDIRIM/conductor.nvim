@@ -31,8 +31,11 @@ local function ensure_defined()
   })
 end
 
----Paint every `## You` line in `bufnr` green. Priority 200 sits above the
----Treesitter / syntax markdown heading colours (priority 100 or lower).
+---Paint every `## You` line in `bufnr` green. A line highlight, not an inline
+---one: markdown renderers (e.g. markview.nvim) colour heading lines with a
+---`line_hl_group` at the default priority 4096, and a line highlight's text
+---colour overrides inline highlights at any priority. Between line highlights
+---the higher priority wins, so 4500 outranks them (and Treesitter's <= 100).
 ---@param bufnr integer
 function M.highlight_user_headers(bufnr)
   if not vim.api.nvim_buf_is_valid(bufnr) then
@@ -44,9 +47,8 @@ function M.highlight_user_headers(bufnr)
   for index, line in ipairs(lines) do
     if line == M.USER_HEADER then
       vim.api.nvim_buf_set_extmark(bufnr, namespace, index - 1, 0, {
-        end_col = #line,
-        hl_group = 'ConductorUserHeader',
-        priority = 200,
+        line_hl_group = 'ConductorUserHeader',
+        priority = 4500,
       })
     end
   end
