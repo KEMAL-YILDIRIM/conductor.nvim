@@ -224,7 +224,9 @@ Input bar statusline:                              *conductor-input-statusline*
 
 The input bar's statusline shows the session's model, thinking level,
 context usage and status; the log window's statusline shows the folder the
-agent works in. lualine rewrites every window's statusline, so
+agent works in and its git branch (the short commit hash on a detached HEAD).
+The log buffer exposes them as `b:conductor_cwd` and
+`b:conductor_git_branch` for your own statusline components. lualine rewrites every window's statusline, so
 lualine users should enable the bundled extension: >lua
     require('lualine').setup { extensions = { 'conductor_input' } }
 <

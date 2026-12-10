@@ -20,7 +20,7 @@ planned). See `CODEBASE_MAP.md` for the component map.
   `sidebar_resume_spec`, `cancel_indicator_spec`,
   `user_header_highlight_spec`, `chat_cursor_restore_spec`,
   `turn_error_spec`, `input_completion_spec`, `sidebar_watch_spec`,
-  `statusline_cwd_spec`, `copy_cwd_spec`, `browser_copy_cwd_spec`. Each exits
+  `statusline_cwd_spec`, `copy_cwd_spec`, `browser_copy_cwd_spec`, `chat_git_branch_spec`. Each exits
   non-zero on failure.
 
 ## Architecture Notes
@@ -41,6 +41,14 @@ patterns that apply to all projects.
 
 ## Session Learnings
 <!-- Learnings captured by /learn command -->
+
+### 2026-12-10
+- **A redraw in `nvim -u NONE -l` can segfault Neovim 0.12.6.** After earlier
+  `print` output, `redraw` / `redrawstatus!` with a chat open crashed
+  intermittently, before any statusline Lua ran, and on unchanged `main` code
+  too. Specs stub `statusline.refresh` (count calls) and check
+  `statusline.render()` output instead of redrawing. When tracing a crash,
+  write to a file and `flush()`: piped stderr can lose the last lines.
 
 ### 2026-11-18
 - **`winfixwidth` does not stop a window from being split.** Closing the

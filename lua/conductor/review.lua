@@ -11,11 +11,14 @@
 ---                  quickfix list
 ---  cached_count()  number of changed files, computed in the background and
 ---                  cached so rendering the sidebar never waits on git
+---  cached_branch() git branch of the session folder, the same way
 local M = {}
 
 local GIT_TIMEOUT_MS = 10000
 ---How long a change count stays fresh before it is recomputed.
 local COUNT_TTL_MS = 15000
+---How long a folder's git branch stays fresh before it is looked up again.
+local BRANCH_TTL_MS = 5000
 
 local STATUS_LABELS = {
   A = 'added',
@@ -248,9 +251,60 @@ function M.cached_count(cwd, on_change)
   return entry.count
 end
 
----Forget all cached counts (used by tests).
+---@type table<string, { branch: string|nil, updated: number, pending: boolean }>
+local branch_cache = {}
+
+---Current git branch of `cwd`: the branch name, the short commit hash on a
+---detached HEAD, or nil when `cwd` is not in a git repository.
+---@param cwd string
+---@return string|nil
+function M.branch(cwd)
+  local ok, branch = git(cwd, { 'symbolic-ref', '--short', '-q', 'HEAD' })
+  if ok and branch ~= '' then
+    return branch
+  end
+  local detached, hash = git(cwd, { 'rev-parse', '--short', 'HEAD' })
+  if detached and hash ~= '' then
+    return hash
+  end
+  return nil
+end
+
+---Git branch of the session folder `cwd` (see `M.branch`), or nil while
+---unknown. Returns the cached value at once; when it is older than
+---BRANCH_TTL_MS a background lookup starts, and `on_change` runs if the
+---branch changed.
+---@param cwd string|nil
+---@param on_change fun()|nil
+---@return string|nil
+function M.cached_branch(cwd, on_change)
+  if not cwd or cwd == '' then
+    return nil
+  end
+  local entry = branch_cache[cwd]
+  if not entry then
+    entry = { branch = nil, updated = -math.huge, pending = false }
+    branch_cache[cwd] = entry
+  end
+  if not entry.pending and vim.uv.now() - entry.updated >= BRANCH_TTL_MS then
+    entry.pending = true
+    coroutine.wrap(function()
+      local ok, branch = pcall(M.branch, cwd)
+      branch = ok and branch or nil
+      local changed = branch ~= entry.branch
+      entry.branch, entry.updated, entry.pending = branch, vim.uv.now(), false
+      if changed and on_change then
+        on_change()
+      end
+    end)()
+  end
+  return entry.branch
+end
+
+---Forget all cached counts and branches (used by tests).
 function M.clear_cache()
   count_cache = {}
+  branch_cache = {}
 end
 
 return M

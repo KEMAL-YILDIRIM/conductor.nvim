@@ -24,7 +24,9 @@ local shell = { log_win = nil, input_win = nil, instance = nil }
 
 ---Expose the folder the instance's agent works in on its chat buffer as
 ---`b:conductor_cwd`, for statusline `filename` components (the buffer itself
----is named `conductor://chat/<id>`).
+---is named `conductor://chat/<id>`), and that folder's git branch as
+---`b:conductor_git_branch` (looked up in the background, see
+---`conductor.review.cached_branch`).
 ---@param instance ConductorInstance
 local function sync_cwd(instance)
   local bufnr = instance.chat_bufnr
@@ -34,6 +36,13 @@ local function sync_cwd(instance)
   local cwd = type(instance.cwd) == 'string' and instance.cwd ~= '' and instance.cwd or nil
   if vim.b[bufnr].conductor_cwd ~= cwd then
     vim.b[bufnr].conductor_cwd = cwd
+  end
+  local branch = require('conductor.review').cached_branch(cwd, function()
+    sync_cwd(instance)
+    require('conductor.statusline').refresh()
+  end)
+  if vim.b[bufnr].conductor_git_branch ~= branch then
+    vim.b[bufnr].conductor_git_branch = branch
   end
 end
 
@@ -580,6 +589,14 @@ function M.open(instance, opts)
     end, vim.tbl_extend('force', options, { desc = 'Conductor: focus sessions pane' }))
 
     require('conductor.help').attach(bufnr)
+
+    -- Pick up a branch switched outside the agent when the chat is entered.
+    vim.api.nvim_create_autocmd('BufEnter', {
+      buffer = bufnr,
+      callback = function()
+        sync_cwd(instance)
+      end,
+    })
   end
   sync_cwd(instance)
 

@@ -148,11 +148,17 @@ function M.render()
   local bufnr = vim.api.nvim_get_current_buf()
   local instance = M.instance_for(bufnr)
   if not instance then
-    -- Chat log buffer: show its session folder instead of `conductor://chat/<id>`.
+    -- Chat log buffer: show its session folder (and that folder's git branch)
+    -- instead of `conductor://chat/<id>`.
     local cwd = vim.b[bufnr].conductor_cwd
+    if not cwd then
+      return ' %f'
+    end
+    local branch = vim.b[bufnr].conductor_git_branch
+    local branch_text = branch and (' %#Comment#· branch%* ' .. escape(branch)) or ''
     -- `%*` keeps the leading space: Neovim drops it from a `%{%...%}` result
     -- that contains no `%` item.
-    return cwd and ('%* ' .. escape(cwd)) or ' %f'
+    return '%* ' .. escape(cwd) .. branch_text
   end
   local parts = {}
   for _, detail in ipairs(M.details(bufnr)) do
