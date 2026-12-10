@@ -112,6 +112,7 @@ local defaults = {
       refresh = 'gR', ---Refresh the session list.
       new = 'gn', ---Create a new session.
       search = 'g/', ---Grep search across all sessions' conversation text.
+      copy_cwd = 'gy', ---Copy the folder of the session (or project header) under the cursor to the clipboard (`+`) and the unnamed register.
       close = 'q', ---Close the browser.
     },
     ---Session browser content window (parsed log view).
@@ -120,6 +121,7 @@ local defaults = {
       next_tool = ']t', ---Jump to the next tool call.
       prev_tool = '[t', ---Jump to the previous tool call.
       switch_branch = 'gb', ---Switch which branch (conversation tip) is shown.
+      copy_cwd = 'gy', ---Copy the shown session's folder path to the clipboard (`+`) and the unnamed register.
       close = 'q', ---Close the browser.
     },
     ---Live sessions sidebar (`:Conductor panel`).

@@ -962,6 +962,10 @@ local function ensure_content_buf()
   config.map('browser_content', 'switch_branch', 'n', function()
     switch_branch()
   end, vim.tbl_extend('force', options, { desc = 'Conductor: switch branch' }))
+  config.map('browser_content', 'copy_cwd', 'n', function()
+    local session = current_session()
+    require('conductor.chatlog').copy_cwd(session and session.cwd)
+  end, vim.tbl_extend('force', options, { desc = 'Conductor: copy session folder path' }))
   config.map('browser_content', 'close', 'n', function()
     M.close()
   end, vim.tbl_extend('force', options, { desc = 'Conductor: close browser' }))
@@ -1218,6 +1222,26 @@ local function cwd_at_cursor()
   return state.cwd_filter or vim.fn.getcwd()
 end
 
+---Folder `gy` copies from the list: the session's (or branch row's parent's)
+---folder, or the project folder on a header row. Unlike `cwd_at_cursor` there
+---is no fallback, so a blank row copies nothing.
+---@return string|nil
+local function folder_at_cursor()
+  local session = session_at_cursor()
+  if session then
+    return session.cwd
+  end
+  if not win_valid(state.list_win) then
+    return nil
+  end
+  local row = vim.api.nvim_win_get_cursor(state.list_win)[1]
+  local kind, _, text = parse_line(vim.api.nvim_buf_get_lines(state.list_buf, row - 1, row, false)[1] or '')
+  if kind == 'header' then
+    return header_to_cwd(text)
+  end
+  return nil
+end
+
 ---Create a new session interactively: prompt for a name, then show the
 ---target project directory pre-filled and editable so it can be confirmed
 ---or corrected before the file is written. This is the discoverable
@@ -1327,6 +1351,10 @@ local function setup_list_keymaps()
   config.map('browser_list', 'search', 'n', function()
     require('conductor.search').open()
   end, vim.tbl_extend('force', options, { desc = 'Conductor: grep search all sessions' }))
+
+  config.map('browser_list', 'copy_cwd', 'n', function()
+    require('conductor.chatlog').copy_cwd(folder_at_cursor())
+  end, vim.tbl_extend('force', options, { desc = 'Conductor: copy session folder path' }))
 
   config.map('browser_list', 'close', 'n', M.close, vim.tbl_extend('force', options, { desc = 'Conductor: close browser' }))
 

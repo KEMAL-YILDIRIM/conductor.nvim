@@ -69,6 +69,7 @@ the right.
 | `gf` | Toggle the folder filter: current folder only / all projects |
 | `gn` | Create a new session (prompts for name + editable location) |
 | `g/` | Live grep across all sessions — type to filter, `<CR>` jumps to the match |
+| `gy` | Copy the folder of the session (or project header) under the cursor; in the content panel, of the shown session |
 | `gR` | Refresh the session list |
 | `g?` | Toggle the keybinding cheatsheet |
 | `q` | Close the browser |
@@ -276,12 +277,13 @@ require('conductor').setup {
       attach = 'ga',   -- attach as a managed (headless RPC) instance
       open_raw = 'go', -- open the raw log file
       toggle_cwd = 'gf', -- toggle the folder filter: current folder / all projects
+      copy_cwd = 'gy', -- copy the folder of the session or header under the cursor
       refresh = 'gR',
       new = 'gn',
       close = 'q',
     },
     browser_content = {
-      toggle_tool = '<CR>', next_tool = ']t', prev_tool = '[t', close = 'q',
+      toggle_tool = '<CR>', next_tool = ']t', prev_tool = '[t', copy_cwd = 'gy', close = 'q',
     },
     sidebar = {
       open_chat = '<CR>', prompt = 'gp', new = 'gn', cancel = 'gc', kill = 'gx', close = 'q',

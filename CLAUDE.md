@@ -20,7 +20,7 @@ planned). See `CODEBASE_MAP.md` for the component map.
   `sidebar_resume_spec`, `cancel_indicator_spec`,
   `user_header_highlight_spec`, `chat_cursor_restore_spec`,
   `turn_error_spec`, `input_completion_spec`, `sidebar_watch_spec`,
-  `statusline_cwd_spec`, `copy_cwd_spec`. Each exits
+  `statusline_cwd_spec`, `copy_cwd_spec`, `browser_copy_cwd_spec`. Each exits
   non-zero on failure.
 
 ## Architecture Notes

@@ -110,6 +110,8 @@ Session list panel:                                    *conductor-browser-keys*
     gn          Create a new session
     gR          Refresh the session list
     g/          Live grep across all sessions (type to filter; jumps to match)
+    gy          Copy the folder of the session (or project header) under the
+                cursor to the clipboard (`+`) and the unnamed register
     q           Close the browser
 
 Content panel:
@@ -117,6 +119,7 @@ Content panel:
     <CR>        Expand/collapse the tool call under the cursor
     ]t          Jump to the next tool call
     [t          Jump to the previous tool call
+    gy          Copy the shown session's folder path
     q           Close the browser
 
 ==============================================================================
@@ -448,12 +451,14 @@ keymaps                                                  *conductor-keymaps*
           refresh = 'gR',      -- refresh the session list
           new = 'gn',          -- create a new session
           search = 'g/',       -- grep search across all sessions
+          copy_cwd = 'gy',     -- copy the folder under the cursor
           close = 'q',         -- close the browser
         },
         browser_content = {
           toggle_tool = '<CR>', -- toggle tool-call output under the cursor
           next_tool = ']t',     -- jump to the next tool call
           prev_tool = '[t',     -- jump to the previous tool call
+          copy_cwd = 'gy',      -- copy the shown session's folder path
           close = 'q',          -- close the browser
         },
         sidebar = {
