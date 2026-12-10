@@ -170,7 +170,7 @@ Input bar:
 | `g?` | Toggle the keybinding cheatsheet |
 | `q` | Close the chat view (normal mode) |
 
-The input bar's statusline shows the session's model, thinking level, context usage, the folder the agent works in and status, so the folder stays visible while typing. [lualine](https://github.com/nvim-lualine/lualine.nvim) rewrites every window's statusline, so lualine users should enable the bundled extension:
+The input bar's statusline shows the session's model, thinking level, context usage and status; the log window's statusline shows the folder the agent works in. [lualine](https://github.com/nvim-lualine/lualine.nvim) rewrites every window's statusline, so lualine users should enable the bundled extension:
 
 ```lua
 require('lualine').setup { extensions = { 'conductor_input' } }

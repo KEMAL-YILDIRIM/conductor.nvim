@@ -1,4 +1,5 @@
--- Headless checks that the input bar's statusline shows the session folder.
+-- Headless checks that the input bar's statusline leaves out the session
+-- folder, which the chat log window's statusline shows.
 -- Run from the repository root:
 --   nvim -u NONE -l tests/statusline_cwd_spec.lua
 -- Exits non-zero on failure.
@@ -42,33 +43,31 @@ local function section_text(section)
   return table.concat(parts, ' ')
 end
 
--- 1. Input buffer of a session with a folder: the plain statusline shows it.
+-- 1. Input buffer of a session with a folder: details and status, no folder.
 local instance = { id = 901, status = 'idle', cwd = 'D:/Projects/demo', info = { model = 'opus' }, log = {}, partial = '' }
 input_buffer(instance)
-check(statusline.cwd() == 'D:/Projects/demo', 'cwd() returns the session folder')
 local rendered = statusline.render()
-check(rendered:find('D:/Projects/demo', 1, true) ~= nil, 'render() includes the folder')
+check(rendered:find('D:/Projects/demo', 1, true) == nil, 'render() leaves out the folder')
+check(rendered:find('opus', 1, true) ~= nil, 'render() still includes the model')
 check(rendered:find('idle', 1, true) ~= nil, 'render() still includes the status')
 
--- 2. lualine extension shows the folder whether the window is focused or not.
-check(section_text(extension.sections.lualine_x):find('D:/Projects/demo', 1, true) ~= nil, 'extension: folder in active sections')
-check(section_text(extension.inactive_sections.lualine_x):find('D:/Projects/demo', 1, true) ~= nil, 'extension: folder in inactive sections')
+-- 2. lualine extension shows no folder, focused or not.
+local function all_text(sections)
+  local parts = {}
+  for _, name in ipairs { 'lualine_a', 'lualine_b', 'lualine_c', 'lualine_x', 'lualine_y', 'lualine_z' } do
+    parts[#parts + 1] = section_text(sections[name] or {})
+  end
+  return table.concat(parts, ' ')
+end
+check(all_text(extension.sections):find('D:/Projects/demo', 1, true) == nil, 'extension: no folder in active sections')
+check(all_text(extension.inactive_sections):find('D:/Projects/demo', 1, true) == nil, 'extension: no folder in inactive sections')
+check(all_text(extension.inactive_sections):find('idle', 1, true) ~= nil, 'extension: status in inactive sections')
 
--- 3. `%` in a path is escaped so it renders literally.
-local percent = { id = 902, status = 'idle', cwd = 'D:/100%done', info = {}, log = {}, partial = '' }
-input_buffer(percent)
-check(statusline.render():find('D:/100%%done', 1, true) ~= nil, 'render() escapes % in the folder')
-check(section_text(extension.sections.lualine_x) == 'D:/100%%done', 'extension escapes % in the folder')
-
--- 4. No folder known: nothing dangling, status still shown.
-local unknown = { id = 903, status = 'idle', info = {}, log = {}, partial = '' }
-input_buffer(unknown)
-check(statusline.cwd() == '', 'cwd() is empty without a folder')
-check(statusline.render():find('·%* idle', 1, true) == nil, 'render() shows no folder separator without a folder')
-
--- 5. Not a session buffer: empty folder.
-vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
-check(statusline.cwd() == '', 'cwd() is empty outside a session buffer')
+-- 3. Chat log buffer (no instance id) still shows its session folder.
+local log_buf = vim.api.nvim_create_buf(false, true)
+vim.b[log_buf].conductor_cwd = 'D:/Projects/demo'
+vim.api.nvim_set_current_buf(log_buf)
+check(statusline.render():find('D:/Projects/demo', 1, true) ~= nil, 'log window: render() shows the folder')
 
 if failures > 0 then
   print(failures .. ' failure(s)')

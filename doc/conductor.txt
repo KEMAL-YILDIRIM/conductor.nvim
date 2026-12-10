@@ -223,8 +223,8 @@ Input bar mappings:                                      *conductor-input-keys*
 Input bar statusline:                              *conductor-input-statusline*
 
 The input bar's statusline shows the session's model, thinking level,
-context usage, the folder the agent works in and status, so the folder stays
-visible while typing. lualine rewrites every window's statusline, so
+context usage and status; the log window's statusline shows the folder the
+agent works in. lualine rewrites every window's statusline, so
 lualine users should enable the bundled extension: >lua
     require('lualine').setup { extensions = { 'conductor_input' } }
 <

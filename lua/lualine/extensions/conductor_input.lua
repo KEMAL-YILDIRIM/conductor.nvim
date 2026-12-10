@@ -1,7 +1,6 @@
 -- lualine extension for the conductor chat input window. Enable it with
 --   require('lualine').setup { extensions = { 'conductor_input' } }
--- Shows the session's model, thinking level and context usage, the folder the
--- agent works in, plus status.
+-- Shows the session's model, thinking level and context usage, plus status.
 
 ---@param text string
 ---@return string
@@ -17,10 +16,6 @@ local function details()
   return escape(statusline().details_text())
 end
 
-local function folder()
-  return escape(statusline().cwd())
-end
-
 local function status()
   return escape(statusline().status())
 end
@@ -29,7 +24,7 @@ local sections = {
   lualine_a = { 'mode' },
   lualine_b = { details },
   lualine_c = {},
-  lualine_x = { folder },
+  lualine_x = {},
   lualine_y = {},
   lualine_z = { status },
 }
@@ -40,7 +35,7 @@ return {
     lualine_a = {},
     lualine_b = {},
     lualine_c = { details },
-    lualine_x = { folder, status },
+    lualine_x = { status },
     lualine_y = {},
     lualine_z = {},
   },
